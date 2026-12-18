@@ -1116,7 +1116,7 @@ kbd {
 
 .a-tabbar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding: 6px var(--a-space-2) calc(6px + env(safe-area-inset-bottom));
   background: var(--a-ink-1);
   box-shadow: inset 0 1px 0 var(--a-line-faint);
@@ -1143,4 +1143,684 @@ kbd {
   height: 5px;
   border-radius: 50%;
   background: var(--a-ember);
+}
+
+/* ------------------------------------------------------------ 시안 목록 */
+
+.a-draft-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a-draft-list__item {
+  width: 100%;
+  padding: 6px var(--a-space-2);
+  border-radius: var(--a-radius-sm);
+  color: var(--a-bone-1);
+  text-align: left;
+  transition: background-color var(--a-duration) var(--a-ease);
+}
+
+.a-draft-list__item:hover {
+  background: var(--a-ink-2);
+}
+
+.a-draft-list__item[aria-current="page"] {
+  color: var(--a-bone-0);
+  background: var(--a-ink-3);
+}
+
+/* ------------------------------------------------------------ 버튼과 메뉴 */
+
+/* 버튼은 뼈색으로만 칠해요. 엠버는 코드와 이어진 것의 몫이라 버튼에 쓰지 않아요 */
+.a-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 var(--a-space-3);
+  border-radius: var(--a-radius-sm);
+  color: var(--a-bone-1);
+  font-size: var(--a-text-sm);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+  transition:
+    color var(--a-duration) var(--a-ease),
+    background-color var(--a-duration) var(--a-ease);
+}
+
+.a-button:hover {
+  color: var(--a-bone-0);
+  background: var(--a-ink-3);
+}
+
+.a-button--primary {
+  color: var(--a-ink-0);
+  font-weight: 600;
+  background: var(--a-bone-0);
+  box-shadow: none;
+}
+
+.a-button--primary:hover {
+  color: var(--a-ink-0);
+  background: #fff;
+}
+
+.a-button:disabled {
+  color: var(--a-bone-3);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--a-line-faint);
+  cursor: default;
+}
+
+.a-tool--plain[aria-pressed="true"] {
+  background: var(--a-ink-3);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+}
+
+.a-tool__live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--a-live);
+}
+
+.a-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 168px;
+  padding: 4px;
+  border-radius: var(--a-radius-md);
+  background: var(--a-ink-3);
+  box-shadow: var(--a-shadow-float);
+  animation: a-fade-up var(--a-duration) var(--a-ease);
+}
+
+.a-menu__item {
+  padding: 7px var(--a-space-2);
+  border-radius: var(--a-radius-sm);
+  color: var(--a-bone-1);
+  text-align: left;
+}
+
+.a-menu__item:hover:not(:disabled) {
+  color: var(--a-bone-0);
+  background: var(--a-ink-4);
+}
+
+.a-menu__item:disabled {
+  color: var(--a-bone-3);
+  cursor: default;
+}
+
+.a-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.a-inspector__ask {
+  align-self: flex-start;
+}
+
+/* ------------------------------------------------------------ 오른쪽 AI 패널 */
+
+.a-chat-dock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 360px;
+  min-width: 0;
+  background: var(--a-ink-1);
+  box-shadow: inset 1px 0 0 var(--a-line-faint);
+}
+
+.a-app--medium .a-chat-dock {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(380px, 100%);
+  box-shadow: var(--a-shadow-float);
+  animation: a-drawer-in-right var(--a-duration-slow) var(--a-ease);
+}
+
+@keyframes a-drawer-in-right {
+  from {
+    transform: translateX(12px);
+    opacity: 0;
+  }
+}
+
+.a-chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.a-chat__header {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--a-space-2);
+  height: 48px;
+  padding: 0 var(--a-space-3) 0 var(--a-space-4);
+  box-shadow: inset 0 -1px 0 var(--a-line-faint);
+}
+
+.a-chat__title {
+  margin: 0 auto 0 0;
+  font-size: var(--a-text-sm);
+  font-weight: 600;
+}
+
+.a-chat__header .a-pill {
+  overflow: hidden;
+  max-width: 200px;
+  text-overflow: ellipsis;
+}
+
+.a-chat__menu {
+  position: relative;
+}
+
+.a-chat__menu .a-icon-button circle {
+  fill: currentColor;
+}
+
+.a-chat__log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--a-space-3);
+  min-height: 0;
+  padding: var(--a-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--a-ink-4) transparent;
+}
+
+.a-chat__empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a-space-2);
+  margin: var(--a-space-2) 0;
+  color: var(--a-bone-2);
+  font-size: var(--a-text-sm);
+}
+
+.a-chat > .a-chat__empty {
+  padding: var(--a-space-4);
+}
+
+.a-chat__empty p {
+  margin: 0;
+}
+
+.a-chat__lead {
+  color: var(--a-bone-0);
+  font-size: var(--a-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.a-agent-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a-space-2);
+  margin: var(--a-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a-agent-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--a-space-3);
+  border-radius: var(--a-radius-md);
+  text-align: left;
+  background: var(--a-ink-2);
+  box-shadow: inset 0 0 0 1px var(--a-line-faint);
+  transition:
+    background-color var(--a-duration) var(--a-ease),
+    box-shadow var(--a-duration) var(--a-ease);
+}
+
+.a-agent-option:hover {
+  background: var(--a-ink-3);
+  box-shadow: inset 0 0 0 1px var(--a-line-strong);
+}
+
+.a-agent-option__name {
+  color: var(--a-bone-0);
+  font-weight: 600;
+}
+
+.a-agent-option__command {
+  overflow-wrap: anywhere;
+  color: var(--a-bone-2);
+  font-family: var(--a-font-mono);
+  font-size: var(--a-text-xs);
+}
+
+/* 대화 줄 */
+.a-chat-item {
+  margin: 0;
+  animation: a-fade-up var(--a-duration) var(--a-ease);
+}
+
+.a-chat-item--user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: var(--a-space-2);
+}
+
+.a-chat-user {
+  max-width: 88%;
+  margin: 0;
+  padding: var(--a-space-2) var(--a-space-3);
+  border-radius: var(--a-radius-md) var(--a-radius-md) 4px var(--a-radius-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--a-ink-3);
+}
+
+.a-chat-context,
+.a-composer__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0;
+  font-size: var(--a-text-xs);
+}
+
+.a-chat-context__name,
+.a-composer__chip-name {
+  color: var(--a-bone-1);
+}
+
+.a-chat-context__path,
+.a-composer__chip-path {
+  overflow: hidden;
+  color: var(--a-bone-2);
+  font-family: var(--a-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.a-chat-item--agent {
+  color: var(--a-bone-0);
+}
+
+.a-chat-thought {
+  color: var(--a-bone-2);
+  font-size: var(--a-text-sm);
+}
+
+.a-chat-thought summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--a-bone-3);
+  font-size: var(--a-text-xs);
+}
+
+.a-chat-thought .a-rich {
+  margin-top: var(--a-space-1);
+  padding-left: var(--a-space-3);
+  box-shadow: inset 1px 0 0 var(--a-line);
+}
+
+.a-chat-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px var(--a-space-2);
+  border-radius: var(--a-radius-sm);
+  background: var(--a-ink-2);
+}
+
+.a-chat-tool__row {
+  display: flex;
+  align-items: center;
+  gap: var(--a-space-2);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--a-text-sm);
+}
+
+.a-chat-tool__status {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--a-bone-3);
+}
+
+.a-chat-tool--in_progress .a-chat-tool__status {
+  background: var(--a-live);
+  animation: a-pulse 1.2s var(--a-ease) infinite;
+}
+
+.a-chat-tool--completed .a-chat-tool__status {
+  background: var(--a-bone-2);
+}
+
+.a-chat-tool--failed .a-chat-tool__status {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--a-bone-1);
+}
+
+@keyframes a-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.a-chat-tool__kind {
+  flex: 0 0 auto;
+  color: var(--a-bone-2);
+}
+
+.a-chat-tool__title {
+  overflow: hidden;
+  color: var(--a-bone-1);
+  font-family: var(--a-font-mono);
+  font-size: var(--a-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.a-chat-tool--failed .a-chat-tool__title {
+  text-decoration: line-through;
+  text-decoration-color: var(--a-bone-3);
+}
+
+.a-chat-locations {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 0 14px;
+  list-style: none;
+}
+
+.a-chat-link {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--a-bone-1);
+  font-family: var(--a-font-sans);
+  text-decoration: underline;
+  text-decoration-color: var(--a-line-strong);
+  text-underline-offset: 3px;
+}
+
+.a-chat-link:hover {
+  color: var(--a-bone-0);
+}
+
+.a-chat-plan {
+  padding: var(--a-space-2) var(--a-space-3);
+  border-radius: var(--a-radius-sm);
+  box-shadow: inset 0 0 0 1px var(--a-line-faint);
+}
+
+.a-chat-plan ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: var(--a-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--a-text-sm);
+}
+
+.a-chat-plan li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--a-space-2);
+  color: var(--a-bone-1);
+}
+
+.a-chat-plan__mark {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--a-bone-3);
+}
+
+.a-chat-plan li[data-status="in_progress"] .a-chat-plan__mark {
+  box-shadow: inset 0 0 0 1px var(--a-live);
+}
+
+.a-chat-plan li[data-status="completed"] {
+  color: var(--a-bone-3);
+  text-decoration: line-through;
+}
+
+.a-chat-plan li[data-status="completed"] .a-chat-plan__mark {
+  background: var(--a-bone-3);
+  box-shadow: none;
+}
+
+.a-chat-permission {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a-space-2);
+  padding: var(--a-space-3);
+  border-radius: var(--a-radius-md);
+  background: var(--a-ink-2);
+  box-shadow: inset 0 0 0 1px var(--a-line-strong);
+}
+
+.a-chat-permission--answered {
+  box-shadow: inset 0 0 0 1px var(--a-line-faint);
+}
+
+.a-chat-permission__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.a-chat-permission__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a-space-2);
+}
+
+.a-chat-permission__answer {
+  margin: 0;
+  color: var(--a-bone-2);
+  font-size: var(--a-text-sm);
+}
+
+.a-chat-notice {
+  padding: var(--a-space-2) var(--a-space-3);
+  border-radius: var(--a-radius-sm);
+  color: var(--a-bone-2);
+  font-size: var(--a-text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.a-chat-notice--error {
+  color: var(--a-bone-1);
+  background: var(--a-ink-2);
+  box-shadow: inset 2px 0 0 var(--a-bone-1);
+}
+
+.a-chat__working {
+  display: flex;
+  align-items: center;
+  gap: var(--a-space-2);
+  margin: 0;
+  color: var(--a-bone-2);
+  font-size: var(--a-text-sm);
+}
+
+.a-chat__working-point {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--a-live);
+  animation: a-pulse 1.2s var(--a-ease) infinite;
+}
+
+/* 에이전트 답의 글 */
+.a-rich {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a-space-2);
+  overflow-wrap: anywhere;
+}
+
+.a-rich p,
+.a-rich__list {
+  margin: 0;
+}
+
+.a-rich__list {
+  padding-left: 1.25em;
+}
+
+.a-rich__heading {
+  font-weight: 600;
+}
+
+.a-rich__code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: var(--a-font-mono);
+  font-size: 0.92em;
+  background: var(--a-ink-3);
+}
+
+.a-rich__block {
+  margin: 0;
+  padding: var(--a-space-2) var(--a-space-3);
+  overflow-x: auto;
+  border-radius: var(--a-radius-sm);
+  font-family: var(--a-font-mono);
+  font-size: var(--a-text-xs);
+  line-height: 1.6;
+  background: var(--a-ink-0);
+  box-shadow: inset 0 0 0 1px var(--a-line-faint);
+}
+
+/* 입력 칸 */
+.a-composer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--a-space-2);
+  margin: 0 var(--a-space-3) var(--a-space-3);
+  padding: var(--a-space-2) var(--a-space-2) var(--a-space-2) var(--a-space-3);
+  border-radius: var(--a-radius-md);
+  background: var(--a-ink-2);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+  transition: box-shadow var(--a-duration) var(--a-ease);
+}
+
+.a-composer:focus-within {
+  box-shadow: inset 0 0 0 1px var(--a-line-strong);
+}
+
+.a-composer__chip {
+  align-self: flex-start;
+  padding: 3px 4px 3px 8px;
+  border-radius: 999px;
+  background: var(--a-ember-soft);
+}
+
+.a-composer__chip-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--a-bone-2);
+}
+
+.a-composer__chip-remove svg {
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.a-composer__chip-remove:hover {
+  color: var(--a-bone-0);
+}
+
+.a-composer__input {
+  width: 100%;
+  min-height: 40px;
+  max-height: 160px;
+  padding: 2px 0;
+  border: 0;
+  resize: none;
+  color: var(--a-bone-0);
+  font: inherit;
+  field-sizing: content;
+  background: transparent;
+}
+
+.a-composer__input::placeholder {
+  color: var(--a-bone-3);
+}
+
+.a-composer__input:focus {
+  outline: none;
+}
+
+.a-composer__input:disabled {
+  cursor: not-allowed;
+}
+
+.a-composer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a-space-2);
+}
+
+.a-composer__hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  color: var(--a-bone-3);
+  font-size: var(--a-text-xs);
+}
+
+.a-composer__hint--error {
+  color: var(--a-bone-1);
+}
+
+/* 좁은 화면의 AI 탭은 입력 칸이 탭 막대 바로 위에 붙도록 화면을 다 써요 */
+.a-compact-page--chat {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+.a-tabbar__badge--live {
+  background: var(--a-live);
 }

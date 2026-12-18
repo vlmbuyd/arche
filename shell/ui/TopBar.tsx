@@ -13,6 +13,11 @@ interface TopBarProps {
   isCompact: boolean;
   /** 태블릿 폭에서 왼쪽 제안 패널을 여닫아요. 넓은 화면에서는 없어요 */
   onPanelToggle?: () => void;
+  isChatOpen: boolean;
+  /** 에이전트가 일하는 중이면 AI 단추에 표시해요. 패널이 닫혀 있어도 알 수 있어요 */
+  isAgentWorking: boolean;
+  /** 태블릿 폭에서 오른쪽 AI 패널을 여닫아요. 넓은 화면에서는 늘 열려 있어요 */
+  onChatToggle?: () => void;
 }
 
 export default function TopBar({
@@ -26,6 +31,9 @@ export default function TopBar({
   onFit,
   isCompact,
   onPanelToggle,
+  isChatOpen,
+  isAgentWorking,
+  onChatToggle,
 }: TopBarProps) {
   return (
     <header className="a-topbar">
@@ -111,6 +119,26 @@ export default function TopBar({
             title="모두 보기 (0)"
           >
             {Math.round(zoom * 100)}%
+          </button>
+        )}
+        {onChatToggle && (
+          <button
+            type="button"
+            className="a-tool a-tool--plain"
+            aria-pressed={isChatOpen}
+            onClick={onChatToggle}
+            title="AI 패널"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2.75 3.75h10.5v7h-6l-3 2.5v-2.5h-1.5z" />
+            </svg>
+            <span>AI</span>
+            {isAgentWorking && (
+              <span
+                className="a-tool__live"
+                aria-label="에이전트가 일하는 중"
+              />
+            )}
           </button>
         )}
       </div>

@@ -151,7 +151,7 @@ export default function Canvas({
 
           return (
             <section
-              key={`${viewport.id}-${state.id}`}
+              key={`${draft.id}-${viewport.id}-${state.id}`}
               className={frameClassName}
               style={{
                 left: box.x,

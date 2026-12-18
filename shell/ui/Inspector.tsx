@@ -9,6 +9,8 @@ interface InspectorProps {
   /** 고르기 전 미리 보는 중이면 흐리게 그려요 */
   isPreview: boolean;
   onClose: () => void;
+  /** 고른 요소를 붙여 AI 패널로 가요. 미리 보는 중에는 없어요 */
+  onAsk?: () => void;
   ref?: Ref<HTMLElement>;
 }
 
@@ -20,6 +22,7 @@ export default function Inspector({
   stateName,
   isPreview,
   onClose,
+  onAsk,
   ref,
 }: InspectorProps) {
   const [isCopied, setIsCopied] = useState(false);
@@ -73,6 +76,16 @@ export default function Inspector({
         <SourcePath path={element.filePath} line={element.line} />
         <span className="a-source__hint">{isCopied ? "복사함" : "복사"}</span>
       </button>
+
+      {onAsk && (
+        <button
+          type="button"
+          className="a-button a-inspector__ask"
+          onClick={onAsk}
+        >
+          이 요소로 AI에게 말하기
+        </button>
+      )}
 
       {element.styled && (
         <p className="a-inspector__styled">
