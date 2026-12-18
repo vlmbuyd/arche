@@ -1,0 +1,77 @@
+{
+  "name": "arche",
+  "version": "0.2.0",
+  "description": "코드가 곧 시안이 되는 디자인 툴. 프로젝트의 실제 컴포넌트로 상태별 화면을 그리고, 내 에이전트와 이야기하며 고쳐요.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "arche": "./bin/arche.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/config/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./draft": {
+      "types": "./dist/types/draft/index.d.ts",
+      "default": "./dist/draft.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepare": "node scripts/build.mjs",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "example": "node scripts/build.mjs && node bin/arche.js --cwd examples/basic"
+  },
+  "dependencies": {
+    "@babel/core": "^8.0.1",
+    "@babel/preset-env": "^8.0.2",
+    "@babel/preset-react": "^8.0.1",
+    "@babel/preset-typescript": "^8.0.1",
+    "@locator/babel-jsx": "^0.5.1",
+    "babel-loader": "^10.1.1",
+    "html-webpack-plugin": "^5.6.8",
+    "webpack": "^5.109.2",
+    "webpack-dev-server": "^6.0.0"
+  },
+  "peerDependencies": {
+    "msw": "^2.0.0",
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "msw": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.2",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.1.2",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "esbuild": "^0.28.1",
+    "jsdom": "^30.0.1",
+    "msw": "^2.15.0",
+    "prettier": "^3.6.2",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  },
+  "packageManager": "pnpm@11.20.0"
+}
