@@ -10,7 +10,7 @@ import {
 } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { ArcheConfig } from "./index.ts";
+import type { ArcheConfig, ReviewConfig } from "./index.ts";
 
 const CONFIG_FILES = ["arche.config.ts", "arche.config.mjs", "arche.config.js"];
 const PREVIEW_FILES = [
@@ -39,7 +39,25 @@ export interface ResolvedConfig {
   agents: NonNullable<ArcheConfig["agents"]>;
   /** 저장소 루트 기준 경로예요 */
   agentGuide: string | null;
+  review: ResolvedReview;
 }
+
+export type ResolvedReview =
+  | {
+      source: "files";
+      dir: string;
+      statuses: ReviewConfig["statuses"];
+      confirmers: string[];
+    }
+  | {
+      source: "notion";
+      database: string;
+      properties: ReviewConfig["properties"];
+      statuses: ReviewConfig["statuses"];
+      confirmers: string[];
+    };
+
+export const DEFAULT_PROPOSALS_DIR = "arche/proposals";
 
 export class ConfigError extends Error {}
 
@@ -142,6 +160,8 @@ export const loadConfig = async (
     ? relative(repoRoot, inside(root, config.agentGuide, "agentGuide"))
     : null;
 
+  const review = resolveReview(root, config.review ?? {});
+
   return {
     projectRoot: root,
     repoRoot,
@@ -158,6 +178,33 @@ export const loadConfig = async (
     webpack: config.webpack,
     agents: config.agents ?? [],
     agentGuide,
+    review,
+  };
+};
+
+const resolveReview = (root: string, review: ReviewConfig): ResolvedReview => {
+  const confirmers = review.confirmers ?? [];
+
+  if (review.source === "notion") {
+    if (!review.database)
+      throw new ConfigError(
+        "review.source가 notion이면 review.database가 있어야 해요",
+      );
+
+    return {
+      source: "notion",
+      database: review.database,
+      properties: review.properties,
+      statuses: review.statuses,
+      confirmers,
+    };
+  }
+
+  return {
+    source: "files",
+    dir: inside(root, review.dir ?? DEFAULT_PROPOSALS_DIR, "review.dir"),
+    statuses: review.statuses,
+    confirmers,
   };
 };
 

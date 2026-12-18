@@ -36,6 +36,47 @@ export interface ArcheConfig {
    * 시안 규칙이나 팀 흐름을 적어 둬요.
    */
   agentGuide?: string;
+  /** 제안서를 읽고 검토 상태를 적을 곳이에요. 비우면 `arche/proposals` 폴더의 `*.md`예요 */
+  review?: ReviewConfig;
+}
+
+/**
+ * 제안함 설정이에요. 제안서는 arche가 아니라 이 소스에 있어요.
+ *
+ * - `files`: 프로젝트 폴더의 `*.md` 하나가 제안서 하나예요. 머리말에 상태를 적어요
+ * - `notion`: 노션 데이터베이스의 페이지 하나가 제안서 하나예요. 토큰은 `ARCHE_NOTION_TOKEN` 환경 변수로만 받아요
+ */
+export interface ReviewConfig {
+  source?: "files" | "notion";
+  /** `files`일 때 제안서 폴더예요. 프로젝트 루트 기준이에요 */
+  dir?: string;
+  /** `notion`일 때 데이터베이스 ID예요 */
+  database?: string;
+  /** `notion`일 때 속성 이름이에요. 비우면 상태, 컨펌한 사람, 컨펌 날짜, 시안, 요구사항 같은 기본 이름이에요 */
+  properties?: Partial<
+    Record<
+      | "status"
+      | "decidedBy"
+      | "decidedAt"
+      | "drafts"
+      | "requirements"
+      | "summary"
+      | "kind"
+      | "area"
+      | "author"
+      | "preview",
+      string
+    >
+  >;
+  /** 상태를 소스에 적을 이름이에요. 비우면 작성 중, 검토 요청, 확정, 보류, 반려, 반영 완료예요 */
+  statuses?: Partial<
+    Record<
+      "draft" | "requested" | "confirmed" | "held" | "rejected" | "applied",
+      string
+    >
+  >;
+  /** 확정, 보류, 반려를 고를 수 있는 사람이에요. git user.name과 견줘요. 비우면 누구나예요 */
+  confirmers?: string[];
 }
 
 /** 설정에 타입을 붙여요. 값은 그대로 돌려줘요 */

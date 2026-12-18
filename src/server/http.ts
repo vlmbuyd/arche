@@ -11,7 +11,13 @@ import {
   parseCommand,
   type ServerToShellEvent,
 } from "../protocol/chat.ts";
+import {
+  parseReviewCommand,
+  REVIEW_COMMAND_PATH,
+  REVIEW_EVENTS_PATH,
+} from "../protocol/review.ts";
 import { CommandRejected, type ChatSession } from "./chat/session.ts";
+import type { ReviewService } from "./review/service.ts";
 
 /** 명령 하나의 최대 크기예요. 긴 말도 넉넉히 들어가요 */
 const MAX_BODY_BYTES = 256 * 1024;
@@ -90,10 +96,12 @@ const readBody = (request: IncomingMessage) =>
     request.on("error", reject);
   });
 
-const streamEvents = (
+/** 소식을 Server-Sent Events로 흘려보내요. 처음 상태를 먼저 보내고 바뀔 때마다 보내요 */
+const streamEvents = <Event>(
   request: IncomingMessage,
   response: ServerResponse,
-  session: ChatSession,
+  initial: Event,
+  subscribe: (send: (event: Event) => void) => () => void,
 ) => {
   response.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8",
@@ -103,14 +111,14 @@ const streamEvents = (
     "X-Accel-Buffering": "no",
   });
 
-  const send = (event: ServerToShellEvent) => {
+  const send = (event: Event) => {
     response.write(`data: ${JSON.stringify(event)}\n\n`);
   };
 
   response.write("retry: 2000\n\n");
-  send({ type: "snapshot", snapshot: session.snapshot() });
+  send(initial);
 
-  const unsubscribe = session.subscribe(send);
+  const unsubscribe = subscribe(send);
   const heartbeat = setInterval(
     () => response.write(": keep-alive\n\n"),
     HEARTBEAT_MS,
@@ -122,10 +130,12 @@ const streamEvents = (
   });
 };
 
-const runCommand = async (
+/** 명령을 읽고 실행해요. 규칙에 어긋난 명령은 409로 까닭을 돌려줘요 */
+const runCommand = async <Command>(
   request: IncomingMessage,
   response: ServerResponse,
-  session: ChatSession,
+  parse: (value: unknown) => Command | null,
+  handle: (command: Command) => Promise<void>,
 ) => {
   let body: unknown;
   try {
@@ -136,7 +146,7 @@ const runCommand = async (
     return;
   }
 
-  const command = parseCommand(body);
+  const command = parse(body);
   if (!command) {
     sendJson(response, 400, { message: "모르는 명령이에요" });
 
@@ -144,7 +154,7 @@ const runCommand = async (
   }
 
   try {
-    await session.handle(command);
+    await handle(command);
     sendJson(response, 202, { ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -157,6 +167,7 @@ const runCommand = async (
 export const createArcheServer = (
   session: ChatSession,
   allowedOrigins: ReadonlySet<string>,
+  review?: ReviewService,
 ): Server =>
   createServer((request, response) => {
     if (!isAllowedRequest(request, allowedOrigins)) {
@@ -168,12 +179,40 @@ export const createArcheServer = (
     const path = new URL(request.url ?? "/", "http://localhost").pathname;
 
     if (request.method === "GET" && path === CHAT_EVENTS_PATH) {
-      streamEvents(request, response, session);
+      streamEvents<ServerToShellEvent>(
+        request,
+        response,
+        { type: "snapshot", snapshot: session.snapshot() },
+        (send) => session.subscribe(send),
+      );
 
       return;
     }
     if (request.method === "POST" && path === CHAT_COMMAND_PATH) {
-      void runCommand(request, response, session);
+      void runCommand(request, response, parseCommand, (command) =>
+        session.handle(command),
+      );
+
+      return;
+    }
+    if (review && request.method === "GET" && path === REVIEW_EVENTS_PATH) {
+      void review
+        .whenLoaded()
+        .then(() =>
+          streamEvents(
+            request,
+            response,
+            { type: "snapshot", snapshot: review.snapshot() },
+            (send) => review.subscribe(send),
+          ),
+        );
+
+      return;
+    }
+    if (review && request.method === "POST" && path === REVIEW_COMMAND_PATH) {
+      void runCommand(request, response, parseReviewCommand, (command) =>
+        review.handle(command),
+      );
 
       return;
     }

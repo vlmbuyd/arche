@@ -1,6 +1,7 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { userInfo } from "node:os";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -56,6 +57,30 @@ export const distAssets = (
   serverEntry: join(directory, "server.js"),
 });
 
+/**
+ * 지금 arche를 쓰는 사람이에요. 결정에 이 이름이 남고, 컨펌 담당과 견줘요.
+ * `ARCHE_USER`가 먼저이고, 없으면 git user.name, 그것도 없으면 컴퓨터 사용자 이름이에요.
+ */
+export const whoAmI = (
+  repoRoot: string,
+  env: Record<string, string | undefined> = process.env,
+) => {
+  if (env.ARCHE_USER?.trim()) return env.ARCHE_USER.trim();
+
+  try {
+    const name = execFileSync("git", ["config", "user.name"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (name) return name;
+  } catch {
+    // git이 없거나 이름을 정하지 않았어요
+  }
+
+  return userInfo().username;
+};
+
 const startServer = (config: ResolvedConfig, serverEntry: string) => {
   const options: ServerOptions = {
     project: {
@@ -63,10 +88,16 @@ const startServer = (config: ResolvedConfig, serverEntry: string) => {
       projectRoot: config.projectRoot,
       repoRoot: config.repoRoot,
       agentGuide: config.agentGuide,
+      proposalsDir:
+        config.review.source === "files"
+          ? relative(config.repoRoot, config.review.dir).split(sep).join("/")
+          : null,
     },
     shellPort: config.port,
     serverPort: config.serverPort,
     agents: config.agents,
+    review: config.review,
+    me: whoAmI(config.repoRoot),
   };
 
   const child = spawn(process.execPath, [serverEntry], {

@@ -300,6 +300,17 @@ describe("프롬프트 만들기", () => {
     expect(createPreamble(PROJECT)).not.toContain("안내는");
   });
 
+  it("제안서를 파일로 두면 어디에 어떻게 쓰는지 알려요", () => {
+    const preamble = createPreamble({
+      ...PROJECT,
+      proposalsDir: "web/arche/proposals",
+    });
+
+    expect(preamble).toContain("web/arche/proposals/<id>.md");
+    expect(preamble).toContain("status: 작성 중");
+    expect(createPreamble(PROJECT)).not.toContain("제안서");
+  });
+
   it("프로젝트가 저장소 루트면 경로 앞에 아무것도 붙이지 않아요", () => {
     const [element] = buildPrompt({
       text: "이 버튼",

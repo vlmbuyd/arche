@@ -2,6 +2,28 @@ import { loadPresets } from "./chat/presets.ts";
 import { ChatSession } from "./chat/session.ts";
 import { createAllowedOrigins, createArcheServer } from "./http.ts";
 import { SERVER_OPTIONS_ENV, type ServerOptions } from "./options.ts";
+import { createReviewSource } from "./review/createSource.ts";
+import { ReviewService } from "./review/service.ts";
+import type { ReviewSource } from "./review/source.ts";
+
+/** 노션을 30초마다 다시 읽어요. 제안함을 보고 있는 동안만 읽어요 */
+const NOTION_POLL_MS = 30_000;
+
+/** 소스를 만들지 못하면 읽을 때마다 그 까닭을 알려요. 캔버스와 채팅은 그대로 써요 */
+const unavailableSource = (
+  kind: ReviewSource["kind"],
+  error: unknown,
+): ReviewSource => {
+  const fail = () =>
+    Promise.reject(error instanceof Error ? error : new Error(String(error)));
+
+  return {
+    kind,
+    label: kind === "notion" ? "노션" : "파일",
+    list: fail,
+    setStatus: fail,
+  };
+};
 
 /**
  * arche 로컬 서버예요. 내 컴퓨터에서만 돌고, 에이전트를 띄워 arche 채팅과 잇는 일을 해요.
@@ -21,9 +43,23 @@ const run = () => {
     presets: loadPresets(process.env, options.agents),
     project: options.project,
   });
+  let source: ReviewSource;
+  try {
+    source = createReviewSource(options.review, options.project.repoRoot);
+  } catch (error) {
+    source = unavailableSource(options.review.source, error);
+  }
+  const review = new ReviewService({
+    source,
+    me: options.me,
+    confirmers: options.review.confirmers,
+    pollMs: NOTION_POLL_MS,
+  });
+
   const server = createArcheServer(
     session,
     createAllowedOrigins(options.shellPort),
+    review,
   );
 
   server.listen(options.serverPort, "127.0.0.1", () => {
@@ -34,6 +70,7 @@ const run = () => {
 
   const shutdown = () => {
     session.dispose();
+    review.dispose();
     server.close();
     server.closeAllConnections();
     process.exit(0);

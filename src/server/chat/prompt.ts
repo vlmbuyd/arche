@@ -11,6 +11,8 @@ export interface ProjectInfo {
   repoRoot: string;
   /** 프로젝트가 정한 arche 안내 파일이에요. 저장소 루트 기준 경로예요 */
   agentGuide: string | null;
+  /** 제안서를 파일로 둘 때 그 폴더예요. 저장소 루트 기준 경로예요. 노션이면 비워요 */
+  proposalsDir?: string | null;
 }
 
 /** 프로젝트 루트 기준 경로를 저장소 루트 기준으로 바꿔요. 에이전트는 저장소 루트에서 일해요 */
@@ -31,6 +33,11 @@ export const createPreamble = (project: ProjectInfo) => {
     `사람은 ${project.name} 프로젝트(${projectPath})의 실제 컴포넌트로 그린 시안을 캔버스에서 보며 이야기합니다.`,
     "화면 시안은 컴포넌트 옆의 *.draft.tsx 파일이고, arche/draft의 defineDraft로 씁니다. 상태(states)마다 응답(handlers)과 사람이 하는 동작(act)을 둡니다.",
     "시안 파일을 저장하면 arche 캔버스가 바로 다시 그려집니다.",
+    ...(project.proposalsDir
+      ? [
+          `기능을 제안할 때는 ${project.proposalsDir}/<id>.md에 제안서를 씁니다. 머리말에 title, kind(추가, 수정, 삭제), area, author, status: 작성 중, drafts: [시안 id], requirements: [요구사항 ID]를 두고, 본문 첫 문단에 무엇이 바뀌는지 두세 문장으로 적습니다. 상태는 사람이 arche 제안함에서 바꿉니다.`,
+        ]
+      : []),
     ...(project.agentGuide
       ? [`이 프로젝트의 arche 안내는 ${project.agentGuide}에 있습니다.`]
       : []),
