@@ -12,7 +12,12 @@ Storybook처럼 프로젝트에 설치해서 써요. 프로젝트에는 설정 �
 pnpm add -D github:vlmbuyd/arche#v0.2.0
 ```
 
-git으로 설치하면 설치하는 동안 배포본을 빌드해요. pnpm 11은 의존성의 빌드를 막으니 프로젝트 `pnpm-workspace.yaml`의 `allowBuilds`에 `arche: true`를 넣어요.
+git으로 설치하면 설치하는 동안 배포본을 빌드해요. pnpm 11은 git 의존성의 빌드를 막으니 프로젝트 `pnpm-workspace.yaml`의 `allowBuilds`에 arche를 넣어요. 키는 패키지 이름과 git 주소(커밋 해시 없이)예요. 처음 설치가 막히면 pnpm이 넣을 키를 알려 줘요.
+
+```yaml
+allowBuilds:
+  "arche@<pnpm이 알려 준 git 주소>": true
+```
 
 프로젝트에는 `react`, `react-dom`(18 이상)이 있어야 해요. 상태마다 API 응답을 바꾸려면 `msw` 2도 둬요. Node는 22.18 이상이 필요해요.
 
