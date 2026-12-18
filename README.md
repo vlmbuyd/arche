@@ -48,6 +48,7 @@ export default defineConfig({
   previewHead: '<link rel="stylesheet" href="https://example.com/font.css" />',
   port: 3600, // 로컬 서버는 그다음 포트
   agentGuide: "docs/arche.md", // 에이전트에게 알려 줄 안내 파일
+  review: { dir: "arche/proposals", confirmers: ["김예안"] }, // 제안함
   agents: [{ id: "team", name: "팀 에이전트", command: "my-agent --acp" }],
   // 프로젝트의 로더, 별칭, 환경값을 frame 빌드에 넘겨요
   webpack: (config, { mode }) => config,
@@ -171,6 +172,75 @@ export default defineDraft({
 
 시안 파일을 고치거나 새로 만들면 frame만 다시 그려요. 채팅과 캔버스 위치는 그대로예요. 시안 코드가 깨지면 캔버스 위에 오류가 뜨고, 프레임은 마지막 화면을 그대로 둬요.
 
+## 제안함에서 검토하고 결정하기
+
+제안서는 기획과 시안을 한 장으로 묶은 것이에요. 왼쪽 패널의 「제안함」에서 제안서마다 상태가 보이고, 고르면 무엇이 바뀌는지, 붙은 시안, 요구사항이 한 화면에 나와요. 시안을 누르면 캔버스에 그 시안이 떠요.
+
+| 상태      | 다음 상태        | 누가        |
+| --------- | ---------------- | ----------- |
+| 작성 중   | 검토 요청        | 누구나      |
+| 검토 요청 | 확정, 보류, 반려 | 컨펌 담당   |
+| 보류      | 검토 요청        | 누구나      |
+| 확정      | 반영 완료        | 반영한 사람 |
+| 반려      | 끝               |             |
+
+결정하면 상태와 함께 결정한 사람과 날짜를 제안서에 적어요. 이름은 `ARCHE_USER`, 없으면 `git config user.name`이에요. 설정의 `review.confirmers`에 이름을 적으면 그 사람만 확정, 보류, 반려를 골라요. 비우면 누구나예요.
+
+arche는 제안서를 따로 저장하지 않아요. 제안서는 아래 둘 중 한 곳에 두고, arche는 읽고 상태만 고쳐요.
+
+**저장소 파일(기본).** `arche/proposals/<id>.md` 하나가 제안서 하나예요. 머리말의 `status`, `decidedBy`, `decidedAt` 줄만 고치고 다른 줄과 본문은 그대로 둬요. 고친 기록은 커밋으로 남아요. 에이전트에게 기능을 제안해 달라고 하면 이 모양으로 써요.
+
+```md
+---
+title: 프로필 메뉴에서 로그아웃
+kind: 추가 # 추가, 수정, 삭제
+area: 인증
+author: 김예안
+status: 작성 중
+drafts: [logout]
+requirements: [AUTH-R17, AUTH-R18]
+decidedBy:
+decidedAt:
+preview: https://example.pages.dev
+---
+
+본문 첫 문단이 요약이에요. 무엇이 바뀌는지 두세 문장으로 적어요.
+```
+
+**노션 데이터베이스.** 페이지 하나가 제안서 하나예요. 토큰은 설정 파일이 아니라 `ARCHE_NOTION_TOKEN` 환경 변수로만 받아요. 노션 통합을 만들고 데이터베이스에 연결해 둬요. 제안함을 보는 동안 30초마다 다시 읽어요.
+
+```ts
+export default defineConfig({
+  review: {
+    source: "notion",
+    database: "노션 데이터베이스 ID",
+    confirmers: ["김예안"],
+    // 속성 이름이 기본값과 다르면 바꿔요
+    properties: {
+      status: "상태",
+      decidedBy: "컨펌한 사람",
+      decidedAt: "컨펌 날짜",
+    },
+  },
+});
+```
+
+| 속성           | 기본 이름   | 형식                        |
+| -------------- | ----------- | --------------------------- |
+| 제목           | (제목 속성) | title                       |
+| `status`       | 상태        | status 또는 select          |
+| `drafts`       | 시안        | multi_select 또는 rich_text |
+| `requirements` | 요구사항    | multi_select 또는 rich_text |
+| `summary`      | 요약        | rich_text                   |
+| `kind`         | 종류        | select (추가, 수정, 삭제)   |
+| `area`         | 영역        | select 또는 rich_text       |
+| `author`       | 제안한 사람 | people 또는 rich_text       |
+| `decidedBy`    | 컨펌한 사람 | rich_text, 또는 people      |
+| `decidedAt`    | 컨펌 날짜   | date                        |
+| `preview`      | 미리보기    | url                         |
+
+컨펌한 사람이 people 속성이면 `ARCHE_NOTION_USER_ID`에 내 노션 사용자 ID를 넣어야 채워요. 상태 이름이 다르면 `review.statuses`로 바꿔요(예: `{ confirmed: "승인" }`). 저장소 파일에도 같은 이름을 써요.
+
 ## 에이전트와 이야기하기
 
 오른쪽 AI 패널에서 에이전트를 골라 연결하고, 시안을 보며 말로 기획을 구체화해요. arche는 AI를 직접 부르지 않아요. 각자 쓰는 에이전트를 [ACP(Agent Client Protocol)](https://agentclientprotocol.com)로 띄우고, 모델과 비용과 로그인은 그 에이전트를 따라요.
@@ -183,12 +253,15 @@ export default defineDraft({
 - 에이전트가 권한을 물으면 채팅에 카드로 나와요. 답하기 전까지 에이전트는 기다려요.
 - 대화는 로컬 서버에 있어서 화면을 새로 고쳐도 남아요.
 
-| 환경 변수             | 하는 일                                    |
-| --------------------- | ------------------------------------------ |
-| `ARCHE_PORT`          | 화면 포트. 설정의 `port`보다 먼저예요      |
-| `ARCHE_SERVER_PORT`   | 로컬 서버 포트. 기본은 화면 포트 + 1       |
-| `ARCHE_AGENT_COMMAND` | 목록에 더할 에이전트 실행 명령             |
-| `ARCHE_AGENT_NAME`    | `ARCHE_AGENT_COMMAND` 에이전트의 표시 이름 |
+| 환경 변수              | 하는 일                                     |
+| ---------------------- | ------------------------------------------- |
+| `ARCHE_PORT`           | 화면 포트. 설정의 `port`보다 먼저예요       |
+| `ARCHE_SERVER_PORT`    | 로컬 서버 포트. 기본은 화면 포트 + 1        |
+| `ARCHE_AGENT_COMMAND`  | 목록에 더할 에이전트 실행 명령              |
+| `ARCHE_AGENT_NAME`     | `ARCHE_AGENT_COMMAND` 에이전트의 표시 이름  |
+| `ARCHE_USER`           | 결정에 남길 내 이름. 기본은 git user.name   |
+| `ARCHE_NOTION_TOKEN`   | 노션 제안함을 읽고 쓸 통합 토큰             |
+| `ARCHE_NOTION_USER_ID` | 컨펌한 사람이 people 속성일 때 내 사용자 ID |
 
 화면과 로컬 서버는 이 컴퓨터(`localhost`)에서만 들어요. 로컬 서버는 `Host`가 이 컴퓨터가 아니거나 `Origin`이 arche 화면이 아니면 거절해요.
 
@@ -201,11 +274,12 @@ src/
   draft/      시안 파일이 쓰는 defineDraft와 상태 재현 도구
   frame/      iframe 안에서 프로젝트 컴포넌트를 그려요. 프로젝트의 webpack으로 함께 묶여요
   shell/      캔버스, 패널, 검사 카드, AI 패널. 프로젝트 코드를 전혀 가져오지 않아요
-  server/     에이전트를 ACP로 띄우고 대화를 들고 있는 로컬 서버. Node 내장 모듈만 써요
+  server/     에이전트를 ACP로 띄우고 대화와 제안함을 들고 있는 로컬 서버. Node 내장 모듈만 써요
+    review/   제안서 소스(저장소 파일, 노션)와 검토 규칙
   build/      frame webpack 설정, 시안 목록 갱신, 빌드 상태, 소스 위치 플러그인
   cli.ts      arche 명령
 examples/basic/  arche만 설치한 빈 프로젝트예요
-test/            경계, protocol, 배치, 로컬 서버, 예제 프로젝트, 명령 테스트
+test/            경계, protocol, 배치, 로컬 서버, 제안함, 예제 프로젝트, 명령 테스트
 ```
 
 `arche` 명령은 두 프로세스를 띄워요. 개발 서버는 미리 빌드한 shell을 내고 frame을 프로젝트 코드와 함께 빌드해요. 로컬 서버는 에이전트와 이야기해요. 따로 돌아서 에이전트가 멈춰도 캔버스는 계속 써요.
