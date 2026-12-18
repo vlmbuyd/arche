@@ -1,22 +1,29 @@
 import type { DraftSummary } from "../../protocol/index.ts";
+import type { Proposal } from "../../protocol/review.ts";
 
+import { StatusBadge } from "./InboxPanel";
 import SourcePath from "./SourcePath";
 
 interface ProposalPanelProps {
   draft: DraftSummary;
   drafts: DraftSummary[];
+  /** 이 시안이 붙은 제안서예요. 없으면 제안함 밖의 시안이에요 */
+  proposal: Proposal | null;
   focusedStateId: string | null;
   onStateSelect: (stateId: string) => void;
   onDraftSelect: (draftId: string) => void;
+  onProposalOpen: (proposalId: string) => void;
 }
 
 /** 시안이 무엇을 지키는지예요. 요구사항과 상태를 코드에 적힌 그대로 보여요 */
 export default function ProposalPanel({
   draft,
   drafts,
+  proposal,
   focusedStateId,
   onStateSelect,
   onDraftSelect,
+  onProposalOpen,
 }: ProposalPanelProps) {
   return (
     <div className="a-panel">
@@ -49,6 +56,16 @@ export default function ProposalPanel({
           <span className="a-source__point" aria-hidden="true" />
           <SourcePath path={draft.sourcePath} />
         </p>
+        {proposal && (
+          <button
+            type="button"
+            className="a-linked-proposal"
+            onClick={() => onProposalOpen(proposal.id)}
+          >
+            <StatusBadge status={proposal.status} />
+            <span>{proposal.title}</span>
+          </button>
+        )}
       </section>
 
       <section className="a-panel__section">

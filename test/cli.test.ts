@@ -50,7 +50,10 @@ describe("arche 명령", () => {
         "--port",
         String(port),
       ],
-      { cwd: ROOT, env: { ...process.env, ARCHE_AGENT_COMMAND: "" } },
+      {
+        cwd: ROOT,
+        env: { ...process.env, ARCHE_AGENT_COMMAND: "", ARCHE_USER: "테스터" },
+      },
     );
     child.stdout!.on("data", (chunk) => (output += chunk));
     child.stderr!.on("data", (chunk) => (output += chunk));
@@ -97,6 +100,30 @@ describe("arche 명령", () => {
     expect(
       event.snapshot.presets.map((preset: { id: string }) => preset.id),
     ).toEqual(["claude-code", "codex"]);
+  });
+
+  it("제안함은 프로젝트의 제안서 파일을 읽어요", async () => {
+    const event = await readSnapshot(
+      `http://localhost:${port}/__arche/review/events`,
+    );
+
+    expect(event).toMatchObject({
+      type: "snapshot",
+      snapshot: {
+        source: { kind: "files", label: "examples/basic/arche/proposals" },
+        me: "테스터",
+        canDecide: true,
+        error: null,
+        proposals: [
+          {
+            id: "greeting",
+            status: "requested",
+            drafts: ["greeting"],
+            requirements: ["EX-1"],
+          },
+        ],
+      },
+    });
   });
 
   it("빌드 상태를 shell에 알려요", async () => {

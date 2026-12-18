@@ -1873,3 +1873,185 @@ kbd {
   font-size: var(--a-text-xs);
   white-space: pre-wrap;
 }
+
+/* 제안함 */
+.a-sidebar-switch {
+  display: flex;
+  padding: var(--a-space-3) var(--a-space-4) 0;
+}
+
+.a-sidebar-switch .a-segmented {
+  width: 100%;
+}
+
+.a-sidebar-switch .a-segmented__option {
+  flex: 1;
+  justify-content: center;
+}
+
+.a-inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* 항목의 글자가 제목과 같은 줄에 서도록 안쪽 여백만큼 밖으로 꺼내요 */
+  margin: calc(var(--a-space-4) * -1) calc(var(--a-space-3) * -1) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a-inbox__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a-space-1);
+  width: 100%;
+  padding: var(--a-space-3);
+  border-radius: var(--a-radius-sm);
+  text-align: left;
+  transition: background-color var(--a-duration) var(--a-ease);
+}
+
+.a-inbox__item:hover {
+  background: var(--a-ink-2);
+}
+
+.a-inbox__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--a-space-2);
+}
+
+.a-inbox__title {
+  color: var(--a-bone-0);
+  font-size: var(--a-text-md);
+  font-weight: 600;
+}
+
+.a-inbox__summary,
+.a-inbox__lead {
+  color: var(--a-bone-1);
+  font-size: var(--a-text-sm);
+  line-height: 1.55;
+}
+
+.a-inbox__lead {
+  margin-top: var(--a-space-3);
+}
+
+.a-inbox__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a-space-2);
+  color: var(--a-bone-2);
+  font-size: var(--a-text-xs);
+}
+
+.a-inbox__error {
+  margin-top: var(--a-space-2);
+  color: #e8a598;
+  font-size: var(--a-text-sm);
+  line-height: 1.5;
+}
+
+.a-inbox__links {
+  display: flex;
+  gap: var(--a-space-4);
+  font-size: var(--a-text-sm);
+}
+
+.a-inbox__links a {
+  color: var(--a-bone-1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 상태 표시는 엠버를 쓰지 않아요. 엠버는 코드와 이어진 것에만 써요 */
+.a-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: var(--a-bone-1);
+  font-size: var(--a-text-xs);
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--a-line);
+}
+
+.a-status--requested {
+  color: var(--a-bone-0);
+  box-shadow: inset 0 0 0 1px var(--a-line-strong);
+}
+
+.a-status--confirmed,
+.a-status--applied {
+  color: var(--a-live);
+  box-shadow: inset 0 0 0 1px rgba(127, 184, 154, 0.35);
+}
+
+.a-status--held,
+.a-status--rejected {
+  color: var(--a-bone-2);
+}
+
+.a-decided {
+  margin-left: var(--a-space-2);
+  color: var(--a-bone-2);
+  font-family: var(--a-font-mono);
+  font-size: var(--a-text-xs);
+}
+
+.a-inbox__note {
+  margin: 0;
+  color: var(--a-bone-2);
+  font-size: var(--a-text-sm);
+  line-height: 1.55;
+}
+
+.a-back {
+  align-self: flex-start;
+  margin-bottom: var(--a-space-1);
+  color: var(--a-bone-2);
+  font-size: var(--a-text-sm);
+}
+
+.a-back::before {
+  content: "‹ ";
+}
+
+.a-back:hover {
+  color: var(--a-bone-0);
+}
+
+.a-decide-group {
+  display: flex;
+  gap: var(--a-space-2);
+}
+
+.a-decide {
+  flex: 1;
+}
+
+.a-button--primary.a-decide {
+  flex: 1.4;
+}
+
+.a-linked-proposal {
+  display: flex;
+  align-items: center;
+  gap: var(--a-space-2);
+  width: 100%;
+  margin-top: var(--a-space-3);
+  padding: var(--a-space-2);
+  border-radius: var(--a-radius-sm);
+  color: var(--a-bone-1);
+  font-size: var(--a-text-sm);
+  text-align: left;
+  box-shadow: inset 0 0 0 1px var(--a-line-faint);
+}
+
+.a-linked-proposal:hover {
+  color: var(--a-bone-0);
+  background: var(--a-ink-2);
+}

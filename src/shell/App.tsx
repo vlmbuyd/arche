@@ -14,12 +14,14 @@ import { layoutFrames } from "./model/layout";
 import useCamera from "./model/useCamera";
 import useBuildStatus from "./model/useBuildStatus";
 import useChat from "./model/useChat";
+import useReview from "./model/useReview";
 import useFrameMessages from "./model/useFrameMessages";
 import useMediaQuery, { SHELL_QUERY } from "./model/useMediaQuery";
 import { findViewport, VIEWPORTS, type ViewportId } from "./model/viewports";
 import BuildErrors from "./ui/BuildErrors";
 import Canvas from "./ui/Canvas";
 import ChatPanel from "./ui/ChatPanel";
+import InboxPanel from "./ui/InboxPanel";
 import Inspector from "./ui/Inspector";
 import JourneyStrip from "./ui/JourneyStrip";
 import ProposalPanel from "./ui/ProposalPanel";
@@ -32,6 +34,14 @@ interface Selection {
 }
 
 type CompactTab = "canvas" | "proposal" | "chat" | "inspect";
+
+/** 왼쪽 패널에서 볼 것이에요. 지금 시안의 기획이나, 제안서를 모은 제안함이에요 */
+type SidebarView = "draft" | "inbox";
+
+const SIDEBAR_VIEWS: [SidebarView, string][] = [
+  ["draft", "시안"],
+  ["inbox", "제안함"],
+];
 
 const COMPACT_TABS: [CompactTab, string][] = [
   ["canvas", "캔버스"],
@@ -84,6 +94,9 @@ export default function App() {
   const inspectorRef = useRef<HTMLElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const chat = useChat();
+  const review = useReview();
+  const [sidebarView, setSidebarView] = useState<SidebarView>("draft");
+  const [proposalId, setProposalId] = useState<string | null>(null);
   const build = useBuildStatus();
 
   const { drafts } = draftList;
@@ -369,14 +382,77 @@ export default function App() {
     />
   );
 
-  const proposalPanel = draft && drafts && (
-    <ProposalPanel
-      draft={draft}
-      drafts={drafts}
-      focusedStateId={focusedStateId}
-      onStateSelect={focusState}
-      onDraftSelect={selectDraft}
-    />
+  const linkedProposal =
+    (draft &&
+      review.snapshot?.proposals.find((proposal) =>
+        proposal.drafts.includes(draft.id),
+      )) ??
+    null;
+
+  const openProposal = (id: string) => {
+    setProposalId(id);
+    setSidebarView("inbox");
+  };
+
+  const sidebarSwitch = (
+    <div className="a-sidebar-switch">
+      <div className="a-segmented" role="radiogroup" aria-label="왼쪽 패널">
+        {SIDEBAR_VIEWS.map(([view, label]) => (
+          <button
+            key={view}
+            type="button"
+            role="radio"
+            aria-checked={sidebarView === view}
+            className="a-segmented__option"
+            onClick={() => setSidebarView(view)}
+          >
+            {label}
+            {view === "inbox" &&
+              (review.snapshot?.proposals.filter(
+                (proposal) => proposal.status === "requested",
+              ).length ?? 0) > 0 && (
+                <span className="a-segmented__meta">
+                  {
+                    review.snapshot?.proposals.filter(
+                      (proposal) => proposal.status === "requested",
+                    ).length
+                  }
+                </span>
+              )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const proposalPanel = (
+    <>
+      {sidebarSwitch}
+      {sidebarView === "inbox" ? (
+        <InboxPanel
+          snapshot={review.snapshot}
+          link={review.link}
+          send={review.send}
+          drafts={drafts ?? []}
+          activeDraftId={draft?.id ?? null}
+          selectedId={proposalId}
+          onSelect={setProposalId}
+          onDraftOpen={selectDraft}
+        />
+      ) : draft && drafts ? (
+        <ProposalPanel
+          draft={draft}
+          drafts={drafts}
+          proposal={linkedProposal}
+          focusedStateId={focusedStateId}
+          onStateSelect={focusState}
+          onDraftSelect={selectDraft}
+          onProposalOpen={openProposal}
+        />
+      ) : (
+        <p className="a-empty">시안을 찾는 중</p>
+      )}
+    </>
   );
 
   const inspector = shown && (
@@ -428,7 +504,7 @@ export default function App() {
       />
 
       <div className="a-body">
-        {proposalPanel && showsPanel && (
+        {showsPanel && (
           <aside className="a-sidebar" aria-label="제안">
             {proposalPanel}
           </aside>
@@ -486,7 +562,7 @@ export default function App() {
 
         {showsChat && <aside className="a-chat-dock">{chatPanel}</aside>}
 
-        {isCompact && proposalPanel && compactTab === "proposal" && (
+        {isCompact && compactTab === "proposal" && (
           <section className="a-compact-page">{proposalPanel}</section>
         )}
         {isCompact && compactTab === "chat" && (
