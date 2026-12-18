@@ -12,10 +12,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reconcileDrafts } from "./model/draftList";
 import { layoutFrames } from "./model/layout";
 import useCamera from "./model/useCamera";
+import useBuildStatus from "./model/useBuildStatus";
 import useChat from "./model/useChat";
 import useFrameMessages from "./model/useFrameMessages";
 import useMediaQuery, { SHELL_QUERY } from "./model/useMediaQuery";
 import { findViewport, VIEWPORTS, type ViewportId } from "./model/viewports";
+import BuildErrors from "./ui/BuildErrors";
 import Canvas from "./ui/Canvas";
 import ChatPanel from "./ui/ChatPanel";
 import Inspector from "./ui/Inspector";
@@ -82,6 +84,7 @@ export default function App() {
   const inspectorRef = useRef<HTMLElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const chat = useChat();
+  const build = useBuildStatus();
 
   const { drafts } = draftList;
   const draft =
@@ -456,6 +459,10 @@ export default function App() {
                 {projectName ? `${projectName}에서 ` : ""}시안을 찾는 중
               </span>
             </div>
+          )}
+
+          {build.state === "failed" && build.errors.length > 0 && (
+            <BuildErrors errors={build.errors} />
           )}
 
           {!isCompact && inspector && (

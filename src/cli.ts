@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import webpack from "webpack";
 import WebpackDevServer from "webpack-dev-server";
 
+import { createBuildEvents } from "./build/buildEvents.ts";
 import {
   createDevServerOptions,
   createFrameConfig,
@@ -106,7 +107,7 @@ const dev = async (cwd: string, port: string | undefined) => {
     await createFrameConfig(config, assets, "development"),
   );
   const devServer = new WebpackDevServer(
-    createDevServerOptions(config, assets),
+    createDevServerOptions(config, assets, createBuildEvents(compiler)),
     compiler,
   );
 

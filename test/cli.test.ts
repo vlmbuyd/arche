@@ -99,6 +99,14 @@ describe("arche 명령", () => {
     ).toEqual(["claude-code", "codex"]);
   });
 
+  it("빌드 상태를 shell에 알려요", async () => {
+    const status = await readSnapshot(
+      `http://localhost:${port}/__arche-build/events`,
+    );
+
+    expect(status).toEqual({ state: "ok", errors: [] });
+  });
+
   it("다른 사이트에서 온 명령은 막아요", async () => {
     const response = await fetch(
       `http://localhost:${port}/__arche/chat/commands`,

@@ -1824,3 +1824,52 @@ kbd {
 .a-tabbar__badge--live {
   background: var(--a-live);
 }
+
+/* 빌드 오류 ---------------------------------------------------------------
+ * 시안 코드가 깨지면 캔버스 위에 띄워요. 프레임은 마지막 화면을 그대로 둬요.
+ */
+.a-build-errors {
+  position: absolute;
+  top: var(--a-space-4);
+  left: 50%;
+  z-index: 3;
+  width: min(560px, calc(100% - 32px));
+  transform: translateX(-50%);
+  border-radius: var(--a-radius-md);
+  background: rgba(23, 23, 26, 0.94);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--a-shadow-float);
+}
+
+.a-build-errors summary {
+  display: flex;
+  align-items: center;
+  gap: var(--a-space-2);
+  padding: var(--a-space-2) var(--a-space-3);
+  color: var(--a-bone-1);
+  font-size: var(--a-text-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.a-build-errors summary::-webkit-details-marker {
+  display: none;
+}
+
+.a-build-errors__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--a-ember);
+}
+
+.a-build-errors__body {
+  max-height: 240px;
+  margin: 0;
+  padding: 0 var(--a-space-3) var(--a-space-3);
+  overflow: auto;
+  color: var(--a-bone-2);
+  font-family: var(--a-font-mono);
+  font-size: var(--a-text-xs);
+  white-space: pre-wrap;
+}

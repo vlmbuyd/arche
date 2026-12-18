@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
@@ -5,6 +6,7 @@ import HtmlWebpackPlugin from "html-webpack-plugin";
 import type { Configuration } from "webpack";
 import type { Configuration as DevServerConfiguration } from "webpack-dev-server";
 
+import { BUILD_EVENTS_PATH } from "../protocol/build.ts";
 import type { ResolvedConfig } from "../config/load.ts";
 import { DraftContextPlugin } from "./draftContextPlugin.ts";
 import { writeFrameEntry } from "./frameEntry.ts";
@@ -38,7 +40,8 @@ const frameReloadClient = `${require.resolve("webpack-dev-server/client/index.js
     port: "0",
     pathname: "/ws",
     logging: "warn",
-    overlay: JSON.stringify({ errors: true, warnings: false }),
+    // 오류는 frame을 덮지 않고 shell이 보여요. frame은 마지막으로 그린 화면을 그대로 둬요
+    overlay: "false",
     reconnect: "10",
     hot: "false",
     "live-reload": "true",
@@ -159,6 +162,9 @@ export const createFrameConfig = async (
 export const createDevServerOptions = (
   config: ResolvedConfig,
   assets: ArcheAssets,
+  buildEvents?: {
+    handle: (request: IncomingMessage, response: ServerResponse) => void;
+  },
 ): DevServerConfiguration => ({
   host: "localhost",
   port: config.port,
@@ -179,4 +185,16 @@ export const createDevServerOptions = (
       target: `http://127.0.0.1:${config.serverPort}`,
     },
   ],
+  setupMiddlewares: (middlewares) =>
+    buildEvents
+      ? [
+          {
+            name: "arche-build-events",
+            path: BUILD_EVENTS_PATH,
+            middleware: (request: IncomingMessage, response: ServerResponse) =>
+              buildEvents.handle(request, response),
+          },
+          ...middlewares,
+        ]
+      : middlewares,
 });
