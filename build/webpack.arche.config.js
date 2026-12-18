@@ -3,10 +3,32 @@ import webpack from "webpack";
 import HtmlWebpackPlugin from "html-webpack-plugin";
 
 import createKnotConfig from "../../webpack.config.js";
+import DraftContextPlugin from "./draftContextPlugin.js";
 
 const __dirname = import.meta.dirname;
 const frontendRoot = path.resolve(__dirname, "../..");
 const archeRoot = path.resolve(__dirname, "..");
+
+const shellPort = Number(process.env.ARCHE_PORT ?? 3600);
+const serverPort = Number(process.env.ARCHE_SERVER_PORT ?? shellPort + 1);
+
+/**
+ * frame에만 붙이는 개발 서버 연결이에요. 시안 파일이 바뀌면 frame만 새로 그리고 shell은 그대로 둬요.
+ * shell까지 새로 고치면 채팅과 캔버스 위치가 날아가요. 값은 개발 서버가 스스로 붙일 때와 같아요.
+ */
+const frameReloadClient = `webpack-dev-server/client/index.js?${new URLSearchParams(
+  {
+    protocol: "ws:",
+    hostname: "0.0.0.0",
+    port: "0",
+    pathname: "/ws",
+    logging: "warn",
+    overlay: JSON.stringify({ errors: true, warnings: false }),
+    reconnect: "10",
+    hot: "false",
+    "live-reload": "true",
+  },
+)}`;
 
 /**
  * arche 개발 서버예요. 한 서버에서 두 화면을 내요.
@@ -44,7 +66,9 @@ export default (env, argv) => {
     mode,
     entry: {
       shell: path.join(archeRoot, "shell/index.tsx"),
-      frame: path.join(archeRoot, "frame/index.tsx"),
+      frame: isDev
+        ? [frameReloadClient, path.join(archeRoot, "frame/index.tsx")]
+        : path.join(archeRoot, "frame/index.tsx"),
     },
     devtool: isDev ? "eval-source-map" : false,
     output: {
@@ -70,6 +94,7 @@ export default (env, argv) => {
     },
     plugins: [
       knotDefine,
+      isDev && new DraftContextPlugin(),
       new HtmlWebpackPlugin({
         template: path.join(archeRoot, "shell/index.html"),
         filename: "index.html",
@@ -87,11 +112,19 @@ export default (env, argv) => {
         { directory: path.join(frontendRoot, "public") },
         { directory: path.join(archeRoot, "shell/brand"), publicPath: "/" },
       ],
-      port: Number(process.env.ARCHE_PORT ?? 3600),
+      port: shellPort,
       hot: false,
       liveReload: true,
       open: false,
-      client: { overlay: { errors: true, warnings: false } },
+      // 개발 서버 연결은 위의 frameReloadClient로 frame에만 붙여요
+      client: false,
+      // 채팅은 로컬 서버(server)가 맡아요. 같은 오리진으로 보이게 개발 서버가 넘겨줘요
+      proxy: [
+        {
+          context: ["/__arche"],
+          target: `http://127.0.0.1:${serverPort}`,
+        },
+      ],
     },
   };
 };
