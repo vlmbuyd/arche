@@ -9,8 +9,10 @@ Storybook처럼 프로젝트에 설치해서 써요. 프로젝트에는 설정 �
 ## 설치
 
 ```bash
-pnpm add -D github:vlmbuyd/arche#v0.2.0
+pnpm add -D github:vlmbuyd/arche#<커밋>
 ```
+
+`#` 뒤에는 쓸 커밋을 적어 버전을 고정해요. `#main`은 늘 최신을 받아요.
 
 git으로 설치하면 설치하는 동안 배포본을 빌드해요. pnpm 11은 git 의존성의 빌드를 막으니 프로젝트 `pnpm-workspace.yaml`의 `allowBuilds`에 arche를 넣어요. 키는 패키지 이름과 git 주소(커밋 해시 없이)예요. 처음 설치가 막히면 pnpm이 넣을 키를 알려 줘요.
 
