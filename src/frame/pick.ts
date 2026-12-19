@@ -130,5 +130,17 @@ export const installPicker = (
       selectedSourceId = sourceId;
       refreshSelected();
     },
+    /** 링크나 댓글이 가리키는 요소를 다시 골라요. 화면에 없으면 false예요 */
+    select(sourceId: string) {
+      const element = findBySourceId(sourceId);
+      const picked = element ? describeElement(element, tokenSource) : null;
+      if (!picked) return false;
+
+      selectedSourceId = sourceId;
+      refreshSelected();
+      post({ type: "picked", element: picked });
+
+      return true;
+    },
   };
 };

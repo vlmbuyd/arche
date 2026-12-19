@@ -2,11 +2,14 @@ import { useState } from "react";
 
 import type { DraftSummary } from "../../protocol/index.ts";
 import {
+  describeAnchor,
   KIND_LABELS,
   nextStatuses,
   STATUS_LABELS,
+  type CommentAnchor,
   type Decision,
   type Proposal,
+  type ProposalComment,
   type ReviewCommand,
   type ReviewSnapshot,
 } from "../../protocol/review.ts";
@@ -21,6 +24,8 @@ interface InboxPanelProps {
   selectedId: string | null;
   onSelect: (proposalId: string | null) => void;
   onDraftOpen: (draftId: string) => void;
+  /** 댓글이 가리키는 시안, 상태, 요소를 캔버스에 열어요 */
+  onAnchorOpen: (anchor: CommentAnchor) => void;
 }
 
 const DECISION_LABELS: Record<Decision, string> = {
@@ -50,6 +55,7 @@ export default function InboxPanel({
   selectedId,
   onSelect,
   onDraftOpen,
+  onAnchorOpen,
 }: InboxPanelProps) {
   const selected =
     snapshot?.proposals.find((proposal) => proposal.id === selectedId) ?? null;
@@ -81,8 +87,12 @@ export default function InboxPanel({
         send={send}
         drafts={drafts}
         activeDraftId={activeDraftId}
+        comments={snapshot.comments.filter(
+          (comment) => comment.proposalId === selected.id,
+        )}
         onBack={() => onSelect(null)}
         onDraftOpen={onDraftOpen}
+        onAnchorOpen={onAnchorOpen}
       />
     );
 
@@ -153,8 +163,10 @@ interface ProposalDetailProps {
   send: InboxPanelProps["send"];
   drafts: DraftSummary[];
   activeDraftId: string | null;
+  comments: ProposalComment[];
   onBack: () => void;
   onDraftOpen: (draftId: string) => void;
+  onAnchorOpen: (anchor: CommentAnchor) => void;
 }
 
 function ProposalDetail({
@@ -163,8 +175,10 @@ function ProposalDetail({
   send,
   drafts,
   activeDraftId,
+  comments,
   onBack,
   onDraftOpen,
+  onAnchorOpen,
 }: ProposalDetailProps) {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -319,6 +333,14 @@ function ProposalDetail({
         </section>
       )}
 
+      <CommentSection
+        proposalId={proposal.id}
+        comments={comments}
+        drafts={drafts}
+        send={send}
+        onAnchorOpen={onAnchorOpen}
+      />
+
       {(proposal.previewUrl || proposal.sourceUrl) && (
         <section className="a-panel__section a-inbox__links">
           {proposal.previewUrl && (
@@ -334,5 +356,124 @@ function ProposalDetail({
         </section>
       )}
     </div>
+  );
+}
+
+const formatTime = (iso: string) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const pad = (value: number) => String(value).padStart(2, "0");
+
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+interface CommentSectionProps {
+  proposalId: string;
+  comments: ProposalComment[];
+  drafts: DraftSummary[];
+  send: InboxPanelProps["send"];
+  onAnchorOpen: (anchor: CommentAnchor) => void;
+}
+
+/**
+ * 사람끼리 남기는 댓글이에요. 요소에 단 댓글은 그 요소를 가리키고, 누르면 캔버스에서 다시 골라요.
+ * 여기서 쓰는 댓글은 제안서 전체에 남아요. 요소에 달려면 캔버스에서 요소를 고르고 검사 카드의 댓글을 써요.
+ */
+function CommentSection({
+  proposalId,
+  comments,
+  drafts,
+  send,
+  onAnchorOpen,
+}: CommentSectionProps) {
+  const [body, setBody] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const stateName = (anchor: CommentAnchor) =>
+    drafts
+      .find((draft) => draft.id === anchor.draftId)
+      ?.states.find((state) => state.id === anchor.stateId)?.name;
+
+  const submit = async () => {
+    if (body.trim() === "") return;
+    setIsSending(true);
+    setError(null);
+    const result = await send({
+      type: "comment",
+      proposalId,
+      body,
+      anchor: null,
+    });
+    setIsSending(false);
+    if (result.ok) setBody("");
+    else setError(result.message);
+  };
+
+  return (
+    <section className="a-panel__section" aria-label="댓글">
+      <p className="a-eyebrow">
+        댓글 <span className="a-count">{comments.length}</span>
+      </p>
+      {comments.length > 0 && (
+        <ol className="a-comments">
+          {comments.map((comment) => (
+            <li key={comment.id} className="a-comment">
+              <span className="a-comment__meta">
+                <span className="a-comment__author">{comment.author}</span>
+                <time dateTime={comment.createdAt}>
+                  {formatTime(comment.createdAt)}
+                </time>
+              </span>
+              {comment.anchor && (
+                <button
+                  type="button"
+                  className="a-comment__anchor"
+                  onClick={() => onAnchorOpen(comment.anchor as CommentAnchor)}
+                >
+                  {describeAnchor(comment.anchor, stateName(comment.anchor))}
+                </button>
+              )}
+              <p className="a-comment__body">{comment.body}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      <form
+        className="a-comment-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <textarea
+          className="a-comment-form__input"
+          aria-label="제안서에 남길 댓글"
+          placeholder="제안서에 남길 말"
+          rows={2}
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              void submit();
+            }
+          }}
+        />
+        <button
+          type="submit"
+          className="a-button"
+          disabled={isSending || body.trim() === ""}
+        >
+          {isSending ? "남기는 중" : "댓글 남기기"}
+        </button>
+      </form>
+      {error && (
+        <p className="a-inbox__error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }

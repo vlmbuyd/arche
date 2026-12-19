@@ -11,6 +11,14 @@ interface InspectorProps {
   onClose: () => void;
   /** 고른 요소를 붙여 AI 패널로 가요. 미리 보는 중에는 없어요 */
   onAsk?: () => void;
+  /** 이 요소에 사람에게 남기는 댓글을 달아요. 미리 보는 중에는 없어요 */
+  onComment?: (
+    body: string,
+  ) => Promise<{ ok: true } | { ok: false; message: string }>;
+  /** 댓글을 달 수 없는 까닭이에요. 시안이 붙은 제안서가 없을 때예요 */
+  commentBlockedReason?: string | null;
+  /** 이 요소를 다시 여는 arche 주소예요 */
+  link?: string;
   ref?: Ref<HTMLElement>;
 }
 
@@ -23,15 +31,44 @@ export default function Inspector({
   isPreview,
   onClose,
   onAsk,
+  onComment,
+  commentBlockedReason,
+  link,
   ref,
 }: InspectorProps) {
   const [isCopied, setIsCopied] = useState(false);
+  const [isLinkCopied, setIsLinkCopied] = useState(false);
+  const [isCommenting, setIsCommenting] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const source = toSourceLink(element.filePath, element.line);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(source);
     setIsCopied(true);
     window.setTimeout(() => setIsCopied(false), 1200);
+  };
+
+  const handleLinkCopy = async () => {
+    if (!link) return;
+    await navigator.clipboard.writeText(link);
+    setIsLinkCopied(true);
+    window.setTimeout(() => setIsLinkCopied(false), 1200);
+  };
+
+  const handleComment = async () => {
+    if (!onComment || draft.trim() === "") return;
+    setIsSending(true);
+    const result = await onComment(draft);
+    setIsSending(false);
+    if (result.ok) {
+      setDraft("");
+      setIsCommenting(false);
+      setNotice("댓글을 남겼어요");
+    } else {
+      setNotice(result.message);
+    }
   };
 
   return (
@@ -77,14 +114,86 @@ export default function Inspector({
         <span className="a-source__hint">{isCopied ? "복사함" : "복사"}</span>
       </button>
 
-      {onAsk && (
-        <button
-          type="button"
-          className="a-button a-inspector__ask"
-          onClick={onAsk}
+      {(onAsk || onComment || link) && (
+        <div
+          className="a-inspector__tools"
+          role="toolbar"
+          aria-label="이 요소로"
         >
-          이 요소로 AI에게 말하기
-        </button>
+          {onComment && (
+            <button
+              type="button"
+              className="a-button"
+              aria-pressed={isCommenting}
+              disabled={Boolean(commentBlockedReason)}
+              title={commentBlockedReason ?? "사람에게 남겨요"}
+              onClick={() => {
+                setIsCommenting((current) => !current);
+                setNotice(null);
+              }}
+            >
+              댓글
+            </button>
+          )}
+          {onAsk && (
+            <button
+              type="button"
+              className="a-button"
+              title="수정 요청으로 내 에이전트에게 보내요"
+              onClick={onAsk}
+            >
+              AI에게 요청
+            </button>
+          )}
+          {link && (
+            <button type="button" className="a-button" onClick={handleLinkCopy}>
+              {isLinkCopied ? "복사함" : "링크 복사"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {commentBlockedReason && onComment && (
+        <p className="a-inspector__note">{commentBlockedReason}</p>
+      )}
+
+      {isCommenting && (
+        <form
+          className="a-comment-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleComment();
+          }}
+        >
+          <textarea
+            className="a-comment-form__input"
+            aria-label="댓글"
+            placeholder="이 요소에 남길 말"
+            value={draft}
+            rows={3}
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                void handleComment();
+              }
+            }}
+          />
+          <button
+            type="submit"
+            className="a-button a-button--primary"
+            disabled={isSending || draft.trim() === ""}
+          >
+            {isSending ? "남기는 중" : "남기기"}
+          </button>
+        </form>
+      )}
+
+      {notice && (
+        <p className="a-inspector__note" role="status">
+          {notice}
+        </p>
       )}
 
       {element.styled && (

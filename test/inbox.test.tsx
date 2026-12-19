@@ -38,6 +38,7 @@ const snapshot = (overrides: Partial<ReviewSnapshot> = {}): ReviewSnapshot => ({
   me: "테스터",
   canDecide: true,
   proposals: [proposal()],
+  comments: [],
   error: null,
   ...overrides,
 });
@@ -46,6 +47,7 @@ const renderInbox = (props: Partial<Parameters<typeof InboxPanel>[0]> = {}) => {
   const send = vi.fn(async () => ({ ok: true as const }));
   const onSelect = vi.fn();
   const onDraftOpen = vi.fn();
+  const onAnchorOpen = vi.fn();
 
   render(
     <InboxPanel
@@ -57,11 +59,12 @@ const renderInbox = (props: Partial<Parameters<typeof InboxPanel>[0]> = {}) => {
       selectedId={null}
       onSelect={onSelect}
       onDraftOpen={onDraftOpen}
+      onAnchorOpen={onAnchorOpen}
       {...props}
     />,
   );
 
-  return { send, onSelect, onDraftOpen };
+  return { send, onSelect, onDraftOpen, onAnchorOpen };
 };
 
 describe("제안함", () => {
@@ -175,5 +178,60 @@ describe("제안함", () => {
 
     expect(screen.getByText("테스터 2026-12-18")).toBeTruthy();
     expect(screen.queryByRole("group", { name: "결정" })).toBeNull();
+  });
+
+  it("요소에 단 댓글은 가리키는 곳을 누르면 캔버스에서 다시 열어요", () => {
+    const anchor = {
+      draftId: "greeting",
+      stateId: "Greeted",
+      sourceId: "src/Greeting.tsx::3",
+      filePath: "src/Greeting.tsx",
+      line: 17,
+      elementName: "button",
+    };
+    const { onAnchorOpen } = renderInbox({
+      selectedId: "greeting",
+      snapshot: snapshot({
+        comments: [
+          {
+            id: "c1",
+            proposalId: "greeting",
+            author: "테스터",
+            createdAt: "2026-12-18T13:00:00.000Z",
+            body: "버튼 글자가 작아요",
+            anchor,
+          },
+          {
+            id: "c2",
+            proposalId: "other",
+            author: "테스터",
+            createdAt: "2026-12-18T13:00:00.000Z",
+            body: "다른 제안의 댓글",
+            anchor: null,
+          },
+        ],
+      }),
+    });
+
+    expect(screen.getByText("버튼 글자가 작아요")).toBeTruthy();
+    expect(screen.queryByText("다른 제안의 댓글")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Greeted의 button" }));
+    expect(onAnchorOpen).toHaveBeenCalledWith(anchor);
+  });
+
+  it("제안서 전체에 댓글을 남겨요", () => {
+    const { send } = renderInbox({ selectedId: "greeting" });
+
+    fireEvent.change(screen.getByLabelText("제안서에 남길 댓글"), {
+      target: { value: "좋아요" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "댓글 남기기" }));
+
+    expect(send).toHaveBeenCalledWith({
+      type: "comment",
+      proposalId: "greeting",
+      body: "좋아요",
+      anchor: null,
+    });
   });
 });
