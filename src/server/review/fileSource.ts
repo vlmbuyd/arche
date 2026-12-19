@@ -1,5 +1,6 @@
 import { watch } from "node:fs";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { appendFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
 
 import {
@@ -7,6 +8,7 @@ import {
   readStatus,
   STATUS_LABELS,
   type Proposal,
+  type ProposalComment,
   type ProposalStatus,
 } from "../../protocol/review.ts";
 import {
@@ -14,9 +16,11 @@ import {
   updateFrontmatter,
   type FrontmatterValue,
 } from "./frontmatter.ts";
-import type { ReviewSource, StatusChange } from "./source.ts";
+import type { NewComment, ReviewSource, StatusChange } from "./source.ts";
 
 const PROPOSAL_FILE = /\.md$/;
+/** 제안서 옆에 두는 댓글 파일이에요. 한 줄이 댓글 하나라 여러 사람이 더해도 잘 합쳐져요 */
+const COMMENTS_SUFFIX = ".comments.jsonl";
 /** 파일 이름이 곧 제안 ID라, 폴더 밖을 가리키는 이름은 받지 않아요 */
 const SAFE_ID = /^[\w가-힣.-]+$/;
 
@@ -123,6 +127,39 @@ export class FileReviewSource implements ReviewSource {
     if (change.decidedAt !== undefined) changes.decidedAt = change.decidedAt;
 
     await writeFile(path, updateFrontmatter(text, changes));
+  }
+
+  private commentsPathOf(proposalId: string) {
+    return this.pathOf(proposalId).replace(/\.md$/, COMMENTS_SUFFIX);
+  }
+
+  async listComments(proposalId: string): Promise<ProposalComment[]> {
+    let text: string;
+    try {
+      text = await readFile(this.commentsPathOf(proposalId), "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
+
+    return text.split("\n").flatMap((line) => {
+      if (line.trim() === "") return [];
+      try {
+        const comment = JSON.parse(line) as Omit<ProposalComment, "proposalId">;
+
+        return [{ ...comment, proposalId }];
+      } catch {
+        // 손으로 고치다 깨진 줄은 건너뛰어요
+        return [];
+      }
+    });
+  }
+
+  async addComment(proposalId: string, comment: NewComment) {
+    // 제안서가 있어야 댓글을 달아요
+    await readFile(this.pathOf(proposalId), "utf8");
+    const line = JSON.stringify({ id: randomUUID(), ...comment });
+    await appendFile(this.commentsPathOf(proposalId), `${line}\n`);
   }
 
   watch(onChange: () => void) {

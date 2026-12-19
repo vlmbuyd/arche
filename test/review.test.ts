@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   canMove,
+  describeAnchor,
+  formatCommentHeader,
+  parseCommentHeader,
   isConfirmer,
   nextStatuses,
   parseReviewCommand,
@@ -127,6 +130,78 @@ describe("검토 규칙", () => {
   });
 });
 
+describe("댓글 머리줄", () => {
+  const anchor = {
+    draftId: "logout",
+    stateId: "MenuOpen",
+    sourceId: "src/A b.tsx::3",
+    filePath: "src/A b.tsx",
+    line: 12,
+    elementName: "Avatar",
+  };
+
+  it("글쓴이와 가리키는 곳을 첫 줄에 적고 그대로 되읽어요", () => {
+    const header = formatCommentHeader("김예안", anchor);
+
+    expect(header.startsWith("[arche] by=")).toBe(true);
+    expect(header).not.toContain("src/A b");
+    expect(parseCommentHeader(`${header}\n버튼이 작아요\n둘째 줄`)).toEqual({
+      author: "김예안",
+      anchor,
+      body: "버튼이 작아요\n둘째 줄",
+    });
+  });
+
+  it("가리키는 곳이 없으면 글쓴이만 적어요", () => {
+    expect(
+      parseCommentHeader(`${formatCommentHeader("a", null)}\n본문`),
+    ).toEqual({ author: "a", anchor: null, body: "본문" });
+  });
+
+  it("노션에서 바로 쓴 댓글은 글 전체가 본문이에요", () => {
+    expect(parseCommentHeader("그냥 댓글")).toEqual({
+      author: null,
+      anchor: null,
+      body: "그냥 댓글",
+    });
+  });
+
+  it("가리키는 곳을 짧게 적어요", () => {
+    expect(describeAnchor(anchor, "메뉴 열림")).toBe("메뉴 열림의 Avatar");
+    expect(describeAnchor({ ...anchor, elementName: null })).toBe("MenuOpen");
+  });
+
+  it("댓글 명령은 본문이 있고 가리키는 곳의 모양이 맞아야 해요", () => {
+    expect(
+      parseReviewCommand({
+        type: "comment",
+        proposalId: "p",
+        body: "  좋아요 ",
+        anchor,
+      }),
+    ).toEqual({ type: "comment", proposalId: "p", body: "좋아요", anchor });
+    expect(
+      parseReviewCommand({ type: "comment", proposalId: "p", body: " " }),
+    ).toBeNull();
+    expect(
+      parseReviewCommand({
+        type: "comment",
+        proposalId: "p",
+        body: "a",
+        anchor: { draftId: 1 },
+      }),
+    ).toBeNull();
+    expect(
+      parseReviewCommand({
+        type: "comment",
+        proposalId: "p",
+        body: "a".repeat(2001),
+        anchor: null,
+      }),
+    ).toBeNull();
+  });
+});
+
 describe("제안서 머리말", () => {
   it("값, 목록, 주석을 읽고 본문을 나눠요", () => {
     const { data, body } = parseFrontmatter(PROPOSAL_FILE);
@@ -229,6 +304,50 @@ describe("파일 제안함", () => {
     expect(text).toContain("status: 승인");
     expect(text).toContain("decidedAt: 2026-12-18");
     expect((await source.list())[0].status).toBe("confirmed");
+  });
+
+  it("댓글은 제안서 옆 jsonl에 한 줄씩 더하고 되읽어요", async () => {
+    await writeFile(join(dir, "logout.md"), PROPOSAL_FILE);
+    const source = new FileReviewSource(dir, dir);
+
+    await source.addComment("logout", {
+      author: "김예안",
+      body: "첫 댓글",
+      anchor: null,
+      createdAt: "2026-12-18T13:00:00.000Z",
+    });
+    await source.addComment("logout", {
+      author: "김예안",
+      body: "둘째",
+      anchor: null,
+      createdAt: "2026-12-18T13:01:00.000Z",
+    });
+
+    const lines = (
+      await readFile(join(dir, "logout.comments.jsonl"), "utf8")
+    ).trim();
+    expect(lines.split("\n")).toHaveLength(2);
+    const comments = await source.listComments("logout");
+    expect(comments.map((comment) => comment.body)).toEqual([
+      "첫 댓글",
+      "둘째",
+    ]);
+    expect(comments[0].proposalId).toBe("logout");
+    expect((await source.list()).map((item) => item.id)).toEqual(["logout"]);
+  });
+
+  it("없는 제안서에는 댓글을 달지 않아요", async () => {
+    const source = new FileReviewSource(dir, dir);
+
+    await expect(
+      source.addComment("없음", {
+        author: "a",
+        body: "b",
+        anchor: null,
+        createdAt: "",
+      }),
+    ).rejects.toThrow();
+    await expect(source.listComments("없음")).resolves.toEqual([]);
   });
 
   it("폴더 밖을 가리키는 ID는 거절해요", async () => {
@@ -364,6 +483,87 @@ describe("노션 제안함", () => {
     expect(
       source.buildChanges("page-1", { status: "held", decidedBy: "김예안" }),
     ).toMatchObject({ "컨펌한 사람": { people: [{ id: "user-1" }] } });
+  });
+
+  it("페이지 댓글을 읽고, 노션에서 쓴 댓글은 사용자 이름을 물어 채워요", async () => {
+    const header = formatCommentHeader("김예안", {
+      draftId: "logout",
+      stateId: "MenuOpen",
+      sourceId: null,
+      filePath: null,
+      line: null,
+      elementName: null,
+    });
+    const fetch = vi.fn(async (url: string | URL | Request) => {
+      const path = String(url);
+      if (path.includes("/comments?"))
+        return Response.json({
+          results: [
+            {
+              id: "c1",
+              created_time: "2026-12-18T13:00:00.000Z",
+              created_by: { id: "bot" },
+              rich_text: [{ plain_text: `${header}\n상태가 맞아요` }],
+            },
+            {
+              id: "c2",
+              created_time: "2026-12-18T13:05:00.000Z",
+              created_by: { id: "user-9" },
+              rich_text: [{ plain_text: "노션에서 남김" }],
+            },
+          ],
+          has_more: false,
+          next_cursor: null,
+        });
+      if (path.endsWith("/users/user-9"))
+        return Response.json({ name: "팀원" });
+
+      return Response.json({});
+    });
+    const source = new NotionReviewSource({
+      database: "db-1",
+      token: "secret",
+      fetch: fetch as typeof globalThis.fetch,
+    });
+
+    const comments = await source.listComments("page-1");
+
+    expect(comments).toMatchObject([
+      {
+        author: "김예안",
+        body: "상태가 맞아요",
+        anchor: { draftId: "logout", stateId: "MenuOpen" },
+      },
+      { author: "팀원", body: "노션에서 남김", anchor: null },
+    ]);
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(String(url)).toContain("/comments?block_id=page-1");
+    expect(init?.method).toBe("GET");
+    expect(init?.body).toBeUndefined();
+  });
+
+  it("댓글을 쓰면 머리줄과 본문을 페이지 댓글로 보내요", async () => {
+    const fetch = vi.fn(async () => Response.json({}));
+    const source = new NotionReviewSource({
+      database: "db-1",
+      token: "secret",
+      fetch: fetch as typeof globalThis.fetch,
+    });
+
+    await source.addComment("page-1", {
+      author: "김예안",
+      body: "좋아요",
+      anchor: null,
+      createdAt: "",
+    });
+
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      parent: { page_id: "page-1" },
+      rich_text: [
+        { text: { content: "[arche] by=%EA%B9%80%EC%98%88%EC%95%88\n좋아요" } },
+      ],
+    });
   });
 
   it("노션이 거절하면 그 까닭을 알려요", async () => {
@@ -542,6 +742,55 @@ describe("제안함 서비스", () => {
     );
     stop();
     service.dispose();
+  });
+
+  it("댓글에 내 이름과 시각을 붙여 소스에 남기고 다시 읽어요", async () => {
+    const stored: unknown[] = [];
+    const source = {
+      ...memorySource([proposal({ id: "logout" })]),
+      listComments: vi.fn(async () => stored as never[]),
+      addComment: vi.fn(async (_id: string, comment: object) => {
+        stored.push({ id: "c1", proposalId: "logout", ...comment });
+      }),
+    };
+    const service = new ReviewService({
+      source,
+      me: "Alice",
+      confirmers: ["bob"],
+      now: NOW,
+    });
+
+    await service.handle({
+      type: "comment",
+      proposalId: "logout",
+      body: "좋아요",
+      anchor: null,
+    });
+
+    expect(source.addComment).toHaveBeenCalledWith("logout", {
+      author: "Alice",
+      body: "좋아요",
+      anchor: null,
+      createdAt: NOW().toISOString(),
+    });
+    expect(service.snapshot().comments).toHaveLength(1);
+  });
+
+  it("댓글을 둘 수 없는 소스면 거절해요", async () => {
+    const service = new ReviewService({
+      source: memorySource([proposal({ id: "logout" })]),
+      me: "a",
+      confirmers: [],
+    });
+
+    await expect(
+      service.handle({
+        type: "comment",
+        proposalId: "logout",
+        body: "a",
+        anchor: null,
+      }),
+    ).rejects.toThrow("댓글을 남길 수 없어요");
   });
 
   it("오늘 날짜는 YYYY-MM-DD예요", () => {

@@ -73,6 +73,32 @@ export interface Proposal {
   sourceUrl: string | null;
 }
 
+/**
+ * 댓글이 가리키는 곳이에요. 시안의 상태 하나, 그 안의 요소 하나까지 가리켜요.
+ * sourceId는 고르기가 쓰는 소스 위치 값이라, 링크로 열면 같은 요소를 다시 골라요.
+ */
+export interface CommentAnchor {
+  draftId: string;
+  stateId: string;
+  sourceId: string | null;
+  /** 프로젝트 루트 기준 경로예요 */
+  filePath: string | null;
+  line: number | null;
+  elementName: string | null;
+}
+
+/** 사람끼리 남기는 댓글이에요. 정본은 제안서 소스(파일이나 노션 페이지 댓글)에 있어요 */
+export interface ProposalComment {
+  id: string;
+  proposalId: string;
+  author: string;
+  /** ISO 8601 시각이에요 */
+  createdAt: string;
+  body: string;
+  /** 비면 제안서 전체에 남긴 댓글이에요 */
+  anchor: CommentAnchor | null;
+}
+
 export interface ReviewSnapshot {
   /** 제안서를 어디서 읽는지예요. 화면 아래에 작게 보여요 */
   source: { kind: "files" | "notion"; label: string };
@@ -81,6 +107,8 @@ export interface ReviewSnapshot {
   /** 지금 사람이 확정, 보류, 반려를 고를 수 있는지예요 */
   canDecide: boolean;
   proposals: Proposal[];
+  /** 모든 제안서의 댓글이에요. 오래된 것부터예요 */
+  comments: ProposalComment[];
   /** 마지막으로 읽다 실패한 까닭이에요. 읽기에 성공하면 비워요 */
   error: string | null;
 }
@@ -90,7 +118,35 @@ export type ReviewEvent = { type: "snapshot"; snapshot: ReviewSnapshot };
 export type ReviewCommand =
   | { type: "refresh" }
   | { type: "request"; proposalId: string }
-  | { type: "decide"; proposalId: string; decision: Decision };
+  | { type: "decide"; proposalId: string; decision: Decision }
+  | {
+      type: "comment";
+      proposalId: string;
+      body: string;
+      anchor: CommentAnchor | null;
+    };
+
+/** 댓글 한 개의 최대 길이예요 */
+export const MAX_COMMENT_LENGTH = 2000;
+
+const readAnchor = (value: unknown): CommentAnchor | null | undefined => {
+  if (value === null) return null;
+  if (!isRecord(value)) return undefined;
+  if (typeof value.draftId !== "string" || typeof value.stateId !== "string")
+    return undefined;
+
+  const text = (key: string) =>
+    typeof value[key] === "string" ? (value[key] as string) : null;
+
+  return {
+    draftId: value.draftId,
+    stateId: value.stateId,
+    sourceId: text("sourceId"),
+    filePath: text("filePath"),
+    line: typeof value.line === "number" ? value.line : null,
+    elementName: text("elementName"),
+  };
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -113,6 +169,15 @@ export const parseReviewCommand = (value: unknown): ReviewCommand | null => {
       proposalId: value.proposalId,
       decision: value.decision as Decision,
     };
+
+  if (value.type === "comment" && typeof value.body === "string") {
+    const body = value.body.trim();
+    const anchor = readAnchor(value.anchor ?? null);
+    if (body === "" || body.length > MAX_COMMENT_LENGTH || anchor === undefined)
+      return null;
+
+    return { type: "comment", proposalId: value.proposalId, body, anchor };
+  }
 
   return null;
 };
@@ -194,3 +259,91 @@ export const sortProposals = (proposals: readonly Proposal[]) =>
       STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
       a.title.localeCompare(b.title, "ko"),
   );
+
+const ANCHOR_PREFIX = "[arche]";
+const ANCHOR_KEYS = [
+  ["by", "author"],
+  ["draft", "draftId"],
+  ["state", "stateId"],
+  ["element", "sourceId"],
+  ["at", "at"],
+  ["name", "elementName"],
+] as const;
+
+/**
+ * 댓글을 글자만 받는 곳(노션 댓글)에 적을 때 첫 줄이에요. 누가 썼는지와 가리키는 곳을 담아요.
+ * 사람이 읽어도 알아볼 수 있게 `키=값`으로 적고, 값은 공백 없이 인코딩해요.
+ *
+ * `[arche] by=김예안 draft=logout state=MenuOpen element=src%2FA.tsx%3A%3A3 at=src%2FA.tsx%3A12 name=Avatar`
+ */
+export const formatCommentHeader = (
+  author: string,
+  anchor: CommentAnchor | null,
+) => {
+  const values: Record<string, string | null> = {
+    author,
+    draftId: anchor?.draftId ?? null,
+    stateId: anchor?.stateId ?? null,
+    sourceId: anchor?.sourceId ?? null,
+    at:
+      anchor?.filePath && anchor.line !== null
+        ? `${anchor.filePath}:${anchor.line}`
+        : null,
+    elementName: anchor?.elementName ?? null,
+  };
+
+  return [
+    ANCHOR_PREFIX,
+    ...ANCHOR_KEYS.flatMap(([key, field]) =>
+      values[field] ? [`${key}=${encodeURIComponent(values[field])}`] : [],
+    ),
+  ].join(" ");
+};
+
+/** 첫 줄이 arche 머리줄이면 글쓴이와 가리키는 곳을 꺼내고 나머지를 본문으로 돌려줘요 */
+export const parseCommentHeader = (text: string) => {
+  const [first, ...rest] = text.split("\n");
+  if (!first.startsWith(`${ANCHOR_PREFIX} `) && first !== ANCHOR_PREFIX)
+    return { author: null, anchor: null, body: text.trim() };
+
+  const values = new Map<string, string>();
+  for (const pair of first.slice(ANCHOR_PREFIX.length).trim().split(/\s+/)) {
+    const index = pair.indexOf("=");
+    if (index <= 0) continue;
+    try {
+      values.set(
+        pair.slice(0, index),
+        decodeURIComponent(pair.slice(index + 1)),
+      );
+    } catch {
+      // 깨진 값은 건너뛰어요
+    }
+  }
+
+  const at = values.get("at")?.match(/^(.*):(\d+)$/);
+  const draftId = values.get("draft");
+  const stateId = values.get("state");
+
+  return {
+    author: values.get("by") ?? null,
+    anchor:
+      draftId && stateId
+        ? {
+            draftId,
+            stateId,
+            sourceId: values.get("element") ?? null,
+            filePath: at?.[1] ?? null,
+            line: at ? Number(at[2]) : null,
+            elementName: values.get("name") ?? null,
+          }
+        : null,
+    body: rest.join("\n").trim(),
+  };
+};
+
+/** 댓글이 가리키는 곳을 짧게 적어요. 예: `MenuOpen의 Avatar` */
+export const describeAnchor = (anchor: CommentAnchor, stateName?: string) => {
+  const state = stateName ?? anchor.stateId;
+
+  return anchor.elementName ? `${state}의 ${anchor.elementName}` : state;
+};

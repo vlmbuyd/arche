@@ -4,6 +4,7 @@ import {
   sortProposals,
   STATUS_LABELS,
   type Proposal,
+  type ProposalComment,
   type ProposalStatus,
   type ReviewCommand,
   type ReviewEvent,
@@ -27,6 +28,7 @@ export interface ReviewServiceOptions {
  */
 export class ReviewService {
   private proposals: Proposal[] = [];
+  private comments: ProposalComment[] = [];
   private error: string | null = null;
   private readonly listeners = new Set<(event: ReviewEvent) => void>();
   private stopWatching: (() => void) | undefined;
@@ -49,6 +51,7 @@ export class ReviewService {
       me: this.options.me,
       canDecide: this.canDecide,
       proposals: this.proposals,
+      comments: this.comments,
       error: this.error,
     };
   }
@@ -57,8 +60,18 @@ export class ReviewService {
   refresh() {
     this.loading ??= this.options.source
       .list()
-      .then((proposals) => {
+      .then(async (proposals) => {
+        const { source } = this.options;
+        // 노션은 한 번에 여러 요청을 받지 않으니 차례로 읽어요
+        const comments: ProposalComment[] = [];
+        if (source.listComments)
+          for (const proposal of proposals)
+            comments.push(...(await source.listComments(proposal.id)));
+
         this.proposals = sortProposals(proposals);
+        this.comments = comments.sort((a, b) =>
+          a.createdAt.localeCompare(b.createdAt),
+        );
         this.error = null;
       })
       .catch((error: unknown) => {
@@ -133,7 +146,16 @@ export class ReviewService {
     await this.refresh();
     const proposal = this.find(command.proposalId);
 
-    if (command.type === "request") {
+    if (command.type === "comment") {
+      if (!this.options.source.addComment)
+        throw new CommandRejected("이 제안함에는 댓글을 남길 수 없어요");
+      await this.options.source.addComment(proposal.id, {
+        author: this.options.me,
+        body: command.body,
+        anchor: command.anchor,
+        createdAt: (this.options.now?.() ?? new Date()).toISOString(),
+      });
+    } else if (command.type === "request") {
       this.ensureMove(proposal, "requested");
       await this.options.source.setStatus(proposal.id, { status: "requested" });
     } else {

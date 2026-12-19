@@ -1,11 +1,14 @@
 import {
+  formatCommentHeader,
+  parseCommentHeader,
   readKind,
   readStatus,
   STATUS_LABELS,
   type Proposal,
+  type ProposalComment,
   type ProposalStatus,
 } from "../../protocol/review.ts";
-import type { ReviewSource, StatusChange } from "./source.ts";
+import type { NewComment, ReviewSource, StatusChange } from "./source.ts";
 
 const NOTION_API = "https://api.notion.com/v1";
 /** 데이터베이스 query와 page update가 함께 되는 안정 버전이에요 */
@@ -123,15 +126,18 @@ export class NotionReviewSource implements ReviewSource {
     this.fetch = options.fetch ?? fetch;
   }
 
-  private async call<T>(path: string, method: string, body: object) {
+  /** 노션 사용자 이름이에요. 댓글마다 다시 묻지 않게 기억해 둬요 */
+  private readonly userNames = new Map<string, Promise<string>>();
+
+  private async call<T>(path: string, method: string, body?: object) {
     const response = await this.fetch(`${NOTION_API}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${this.options.token}`,
         "Notion-Version": NOTION_VERSION,
-        "Content-Type": "application/json",
+        ...(body ? { "Content-Type": "application/json" } : {}),
       },
-      body: JSON.stringify(body),
+      ...(body ? { body: JSON.stringify(body) } : {}),
     });
 
     if (!response.ok) {
@@ -228,6 +234,76 @@ export class NotionReviewSource implements ReviewSource {
     }
 
     return changes;
+  }
+
+  private userName(userId: string) {
+    let name = this.userNames.get(userId);
+    if (!name) {
+      name = this.call<{ name?: string }>(`/users/${userId}`, "GET")
+        .then((user) => user.name || "노션 사용자")
+        .catch(() => "노션 사용자");
+      this.userNames.set(userId, name);
+    }
+
+    return name;
+  }
+
+  /**
+   * 페이지 댓글을 읽어요. arche에서 쓴 댓글은 첫 줄에 글쓴이와 가리키는 곳이 있고,
+   * 노션에서 바로 쓴 댓글은 노션 사용자 이름으로 보여요.
+   */
+  async listComments(proposalId: string): Promise<ProposalComment[]> {
+    const items: {
+      id: string;
+      created_time: string;
+      created_by?: { id?: string };
+      rich_text: unknown;
+    }[] = [];
+    let cursor: string | undefined;
+
+    do {
+      const query = new URLSearchParams({
+        block_id: proposalId,
+        page_size: "100",
+      });
+      if (cursor) query.set("start_cursor", cursor);
+      const result = await this.call<{
+        results: typeof items;
+        has_more: boolean;
+        next_cursor: string | null;
+      }>(`/comments?${query}`, "GET");
+      items.push(...result.results);
+      cursor = result.has_more ? (result.next_cursor ?? undefined) : undefined;
+    } while (cursor);
+
+    return Promise.all(
+      items.map(async (item) => {
+        const parsed = parseCommentHeader(plainText(item.rich_text));
+        const author =
+          parsed.author ??
+          (item.created_by?.id
+            ? await this.userName(item.created_by.id)
+            : "노션 사용자");
+
+        return {
+          id: item.id,
+          proposalId,
+          author,
+          createdAt: item.created_time,
+          body: parsed.body,
+          anchor: parsed.anchor,
+        };
+      }),
+    );
+  }
+
+  async addComment(proposalId: string, comment: NewComment) {
+    const header = formatCommentHeader(comment.author, comment.anchor);
+
+    await this.call("/comments", "POST", {
+      parent: { page_id: proposalId },
+      rich_text: [{ text: { content: `${header}\n${comment.body}` } }],
+    });
   }
 
   async setStatus(proposalId: string, change: StatusChange) {

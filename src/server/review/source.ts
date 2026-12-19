@@ -1,4 +1,9 @@
-import type { Proposal, ProposalStatus } from "../../protocol/review.ts";
+import type {
+  CommentAnchor,
+  Proposal,
+  ProposalComment,
+  ProposalStatus,
+} from "../../protocol/review.ts";
 
 /** 상태를 바꿀 때 함께 남기는 값이에요. 결정이면 누가 언제 골랐는지 적어요 */
 export interface StatusChange {
@@ -6,6 +11,14 @@ export interface StatusChange {
   decidedBy?: string;
   /** YYYY-MM-DD예요 */
   decidedAt?: string;
+}
+
+/** 새 댓글이에요. ID는 소스가 정해요 */
+export interface NewComment {
+  author: string;
+  body: string;
+  anchor: CommentAnchor | null;
+  createdAt: string;
 }
 
 /**
@@ -18,6 +31,9 @@ export interface ReviewSource {
   readonly label: string;
   list(): Promise<Proposal[]>;
   setStatus(proposalId: string, change: StatusChange): Promise<void>;
+  /** 제안서의 댓글이에요. 댓글을 둘 수 없는 소스는 없어도 돼요 */
+  listComments?(proposalId: string): Promise<ProposalComment[]>;
+  addComment?(proposalId: string, comment: NewComment): Promise<void>;
   /** 소스가 바뀌면 알려요. 알릴 수 없는 소스는 없어도 돼요 */
   watch?(onChange: () => void): () => void;
 }
