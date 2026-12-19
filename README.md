@@ -290,6 +290,56 @@ export default defineConfig({
 });
 ```
 
+## QA: 여정을 다시 돌려 기준 화면과 견주기
+
+`arche qa`는 시안의 여정(`journey`)을 단계마다 실제 브라우저에서 다시 그리고, 저장해 둔 기준 화면과 픽셀로 견줘요. 여정 하나가 QA 시나리오 하나예요.
+
+```bash
+pnpm arche qa                     # 기준과 견줘요. 바뀐 화면이 있으면 실패해요
+pnpm arche qa --update            # 의도한 변경이면 지금 화면을 새 기준으로 삼아요
+pnpm arche qa --tester 김예안     # 결과에 남길 확인한 사람. 비우면 ARCHE_USER나 git user.name
+```
+
+1. 시안을 운영 모드로 빌드하고 이 컴퓨터에서만 내보내요. 개발 서버 없이 찍어서 매번 같은 결과가 나와요.
+2. 여정 단계마다 그 상태를 시안의 `frame` 크기(없으면 1280x800)로 그리고, `act`까지 마친 뒤 찍어요. 같은 상태는 한 번만 찍어요.
+3. 기준이 없으면 지금 화면을 기준으로 삼아요. 있으면 견줘서 다른 픽셀 비율이 `qa.threshold`를 넘으면 실패해요.
+4. 결과를 QA 시트에 남기고, 실패한 시나리오는 이슈 초안을 써요. arche는 이슈를 직접 올리지 않아요.
+
+| 파일 (`arche/qa/` 아래)            | 내용                                                              | 커밋        |
+| ---------------------------------- | ----------------------------------------------------------------- | ----------- |
+| `baseline/<시안 ID>/<상태 ID>.png` | 기준 화면                                                         | 해요        |
+| `results.csv`                      | QA 시트. 실행마다 시나리오별 한 줄(날짜, 결과, 확인한 사람, 메모) | 해요        |
+| `issues/<날짜>-<시나리오 ID>.md`   | 실패한 시나리오의 이슈 초안. 달라진 단계와 다시 해 보는 순서      | 골라서      |
+| `actual/`, `diff/`                 | 바뀐 단계의 지금 화면과 차이(빨간 점) 이미지                      | 하지 않아요 |
+| `report.json`                      | 이번 실행의 전체 결과                                             | 하지 않아요 |
+
+```gitignore
+arche/qa/actual/
+arche/qa/diff/
+arche/qa/report.json
+```
+
+Playwright가 프로젝트에 있어야 해요(`playwright`나 `@playwright/test`). 브라우저는 `npx playwright install chromium`으로 받아요. 글꼴은 컴퓨터마다 조금씩 달라서, 기준은 CI처럼 늘 같은 환경에서 만들고 견주는 게 좋아요.
+
+노션 QA 시트에도 남기려면 `qa.sheet`를 두고 `ARCHE_NOTION_TOKEN`을 넣어요. 시나리오마다 데이터베이스에 한 줄을 더해요. 속성 이름이 다르면 `properties`로 바꿔요.
+
+```js
+export default defineConfig({
+  qa: {
+    dir: "arche/qa",
+    threshold: 0.001, // 다른 픽셀 비율이 0.1%를 넘으면 실패
+    sheet: {
+      source: "notion",
+      database: "<데이터베이스 ID>",
+      // 기본: 제목, 시나리오 ID, 결과(select), 날짜(date), 확인한 사람, 메모
+      properties: { title: "이름" },
+    },
+  },
+});
+```
+
+캔버스의 여정 줄에서 재생 단추를 누르면 여정을 첫 단계부터 차례로 따라가 볼 수 있어요.
+
 ## 댓글 남기기
 
 댓글은 시안이 붙은 제안서에 남아요. 제안서 소스를 그대로 써서 파일이면 저장소에, 노션이면 노션 페이지 댓글로 가요.
@@ -343,6 +393,8 @@ src/
   server/     에이전트를 ACP로 띄우고 대화와 제안함을 들고 있는 로컬 서버. Node 내장 모듈만 써요
     review/   제안서 소스(저장소 파일, 노션)와 검토 규칙
   build/      frame webpack 설정, 시안 목록 갱신, 빌드 상태, 소스 위치 플러그인
+  qa/         여정을 브라우저로 다시 그려 기준 화면과 견주고 QA 시트에 남기는 arche qa
+  check.ts    E2E 테스트의 시나리오 ID를 살피는 arche check
   cli.ts      arche 명령
 examples/basic/  arche만 설치한 빈 프로젝트예요
 test/            경계, protocol, 배치, 로컬 서버, 제안함, 예제 프로젝트, 명령 테스트
