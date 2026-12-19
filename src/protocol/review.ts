@@ -119,6 +119,8 @@ export type ReviewCommand =
   | { type: "refresh" }
   | { type: "request"; proposalId: string }
   | { type: "decide"; proposalId: string; decision: Decision }
+  /** 확정한 제안을 코드에 옮겼어요. 반영한 사람이 옮겨요 */
+  | { type: "apply"; proposalId: string }
   | {
       type: "comment";
       proposalId: string;
@@ -162,6 +164,9 @@ export const parseReviewCommand = (value: unknown): ReviewCommand | null => {
 
   if (value.type === "request")
     return { type: "request", proposalId: value.proposalId };
+
+  if (value.type === "apply")
+    return { type: "apply", proposalId: value.proposalId };
 
   if (value.type === "decide" && DECISIONS.includes(value.decision as Decision))
     return {

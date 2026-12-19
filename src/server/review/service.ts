@@ -155,6 +155,10 @@ export class ReviewService {
         anchor: command.anchor,
         createdAt: (this.options.now?.() ?? new Date()).toISOString(),
       });
+    } else if (command.type === "apply") {
+      // 반영은 구현한 사람이 해요. 결정한 사람과 날짜는 그대로 둬요
+      this.ensureMove(proposal, "applied");
+      await this.options.source.setStatus(proposal.id, { status: "applied" });
     } else if (command.type === "request") {
       this.ensureMove(proposal, "requested");
       await this.options.source.setStatus(proposal.id, { status: "requested" });

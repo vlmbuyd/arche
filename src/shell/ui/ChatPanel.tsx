@@ -30,6 +30,8 @@ interface ChatPanelProps {
   element: ElementReference | null;
   onDraftOpen: (draftId: string) => void;
   composerRef?: Ref<HTMLTextAreaElement>;
+  /** 입력 칸에 미리 채울 글이에요. key가 바뀔 때마다 채워요 */
+  prefill?: { text: string; key: number } | null;
 }
 
 /** 바닥에서 이만큼(px) 안에 있으면 새 줄이 올 때 따라 내려가요 */
@@ -55,8 +57,13 @@ export default function ChatPanel({
   element,
   onDraftOpen,
   composerRef,
+  prefill,
 }: ChatPanelProps) {
   const [text, setText] = useState("");
+
+  useEffect(() => {
+    if (prefill) setText(prefill.text);
+  }, [prefill]);
   const [error, setError] = useState<string | null>(null);
   const [isElementAttached, setIsElementAttached] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);

@@ -26,6 +26,8 @@ interface InboxPanelProps {
   onDraftOpen: (draftId: string) => void;
   /** 댓글이 가리키는 시안, 상태, 요소를 캔버스에 열어요 */
   onAnchorOpen: (anchor: CommentAnchor) => void;
+  /** 확정한 제안의 반영을 내 에이전트에게 맡겨요. AI 패널 입력 칸에 요청 글을 채워요 */
+  onApplyRequest?: (proposal: Proposal) => void;
 }
 
 const DECISION_LABELS: Record<Decision, string> = {
@@ -56,6 +58,7 @@ export default function InboxPanel({
   onSelect,
   onDraftOpen,
   onAnchorOpen,
+  onApplyRequest,
 }: InboxPanelProps) {
   const selected =
     snapshot?.proposals.find((proposal) => proposal.id === selectedId) ?? null;
@@ -93,6 +96,7 @@ export default function InboxPanel({
         onBack={() => onSelect(null)}
         onDraftOpen={onDraftOpen}
         onAnchorOpen={onAnchorOpen}
+        onApplyRequest={onApplyRequest}
       />
     );
 
@@ -167,6 +171,7 @@ interface ProposalDetailProps {
   onBack: () => void;
   onDraftOpen: (draftId: string) => void;
   onAnchorOpen: (anchor: CommentAnchor) => void;
+  onApplyRequest?: (proposal: Proposal) => void;
 }
 
 function ProposalDetail({
@@ -179,6 +184,7 @@ function ProposalDetail({
   onBack,
   onDraftOpen,
   onAnchorOpen,
+  onApplyRequest,
 }: ProposalDetailProps) {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -272,9 +278,33 @@ function ProposalDetail({
             <p className="a-inbox__note">컨펌 담당이 결정할 차례예요.</p>
           ))}
         {proposal.status === "confirmed" && (
-          <p className="a-inbox__note">
-            확정된 제안이에요. 시안 코드에서 구현을 시작해요.
-          </p>
+          <>
+            <div className="a-decide-group" role="group" aria-label="반영">
+              {onApplyRequest && (
+                <button
+                  type="button"
+                  className="a-button a-button--primary a-decide"
+                  onClick={() => onApplyRequest(proposal)}
+                >
+                  AI에게 반영 요청
+                </button>
+              )}
+              <button
+                type="button"
+                className="a-button a-decide"
+                disabled={pending !== null}
+                onClick={() =>
+                  void run("apply", { type: "apply", proposalId: proposal.id })
+                }
+              >
+                {pending === "apply" ? "적는 중" : "반영 완료"}
+              </button>
+            </div>
+            <p className="a-inbox__note">
+              확정된 제안이에요. 내 에이전트에게 코드 반영을 맡기고, 끝나면 반영
+              완료로 옮겨요.
+            </p>
+          </>
         )}
         {error && (
           <p className="a-inbox__error" role="alert">

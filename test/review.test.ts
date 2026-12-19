@@ -661,6 +661,43 @@ describe("제안함 서비스", () => {
     });
   });
 
+  it("확정한 제안은 컨펌 담당이 아니어도 반영 완료로 옮기고, 결정 기록은 그대로 둬요", async () => {
+    const source = memorySource([
+      proposal({
+        id: "logout",
+        status: "confirmed",
+        decidedBy: "alice",
+        decidedAt: "2026-12-17",
+      }),
+    ]);
+    const service = new ReviewService({
+      source,
+      me: "bob",
+      confirmers: ["alice"],
+    });
+
+    await service.handle({ type: "apply", proposalId: "logout" });
+
+    expect(source.setStatus).toHaveBeenCalledWith("logout", {
+      status: "applied",
+    });
+    expect(service.snapshot().proposals[0]).toMatchObject({
+      status: "applied",
+      decidedBy: "alice",
+    });
+  });
+
+  it("확정 전에는 반영 완료로 옮기지 않아요", async () => {
+    const source = memorySource([
+      proposal({ id: "logout", status: "requested" }),
+    ]);
+    const service = new ReviewService({ source, me: "a", confirmers: [] });
+
+    await expect(
+      service.handle({ type: "apply", proposalId: "logout" }),
+    ).rejects.toThrow("검토 요청 상태에서는 반영 완료(으)로 바꿀 수 없어요");
+  });
+
   it("컨펌 담당이 아니면 결정할 수 없어요", async () => {
     const service = new ReviewService({
       source: memorySource([proposal({ id: "logout", status: "requested" })]),
