@@ -17,6 +17,12 @@ export interface Rect {
 }
 
 /** frame이 알려 주는 시안 하나의 요약이에요 */
+/** 디자인 시스템 페이지에 보일 토큰이에요. 색은 `neutral.200`처럼 경로 이름이에요 */
+export interface TokenList {
+  colors: { name: string; value: string }[];
+  shadows: { name: string; value: string }[];
+}
+
 export interface DraftSummary {
   id: string;
   title: string;
@@ -59,7 +65,13 @@ export type ShellToFrameMessage =
   | { type: "select"; sourceId: string };
 
 export type FrameToShellMessage =
-  | { type: "ready"; project: string; drafts: DraftSummary[] }
+  | {
+      type: "ready";
+      project: string;
+      drafts: DraftSummary[];
+      /** preview의 토큰이에요. 디자인 시스템 페이지에 보여요 */
+      tokens?: TokenList;
+    }
   | {
       type: "rendered";
       draftId: string;

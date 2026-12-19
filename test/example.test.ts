@@ -126,6 +126,11 @@ describe("예제 프로젝트", () => {
       project: "basic",
       drafts: [
         expect.objectContaining({
+          id: "sign-in",
+          hasCurrent: false,
+          journey: expect.objectContaining({ scenarioId: "EX-QA-2" }),
+        }),
+        expect.objectContaining({
           id: "greeting",
           title: "인사 카드",
           sourcePath: "src/Greeting.draft.tsx",
@@ -136,6 +141,12 @@ describe("예제 프로젝트", () => {
           ],
         }),
       ],
+      tokens: {
+        colors: expect.arrayContaining([
+          { name: "accent.strong", value: "#2F5BEA" },
+        ]),
+        shadows: [{ name: "card", value: expect.stringContaining("12px") }],
+      },
     });
   });
 
@@ -176,5 +187,21 @@ describe("예제 프로젝트", () => {
       dom.window.document.querySelector('[role="note"]')?.textContent,
     ).toContain("지금 화면에서는 이 상태를 만들 수 없어요");
     expect(dom.window.document.body.textContent).toContain("arche님");
+  });
+
+  it("fillField로 칸을 채운 뒤 보내는 중 상태를 만들어요", async () => {
+    const { dom } = await runFrame(
+      outDir,
+      "?draft=sign-in&state=Submitting",
+      (message) => message.type === "rendered",
+    );
+    const button = dom.window.document.querySelector("button");
+
+    expect(button?.textContent).toBe("로그인하는 중");
+    expect(button?.disabled).toBe(true);
+    expect(
+      dom.window.document.querySelector<HTMLInputElement>('input[type="email"]')
+        ?.value,
+    ).toBe("me@example.com");
   });
 });

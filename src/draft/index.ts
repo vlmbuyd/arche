@@ -83,3 +83,42 @@ export const clickButton = async (name: string) => {
 
   throw new Error(`「${name}」 버튼을 ${ACT_TIMEOUT_MS}ms 안에 찾지 못했어요`);
 };
+
+/** 칸 이름이에요. aria-label, 이어진 label, placeholder 순서로 읽어요 */
+const readFieldName = (field: HTMLInputElement | HTMLTextAreaElement) =>
+  (
+    field.getAttribute("aria-label") ??
+    field.labels?.[0]?.textContent ??
+    field.getAttribute("placeholder") ??
+    ""
+  ).trim();
+
+/**
+ * 이름이 같은 입력 칸이 나타날 때까지 기다렸다가 값을 넣어요.
+ * React가 바뀐 값을 알아차리도록 브라우저의 값 설정을 거쳐 input 이벤트를 보내요.
+ */
+export const fillField = async (name: string, value: string) => {
+  const startedAt = performance.now();
+
+  while (performance.now() - startedAt < ACT_TIMEOUT_MS) {
+    const field = [
+      ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        "input, textarea",
+      ),
+    ].find((element) => readFieldName(element) === name);
+
+    if (field) {
+      const prototype = Object.getPrototypeOf(field) as object;
+      const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
+      setter?.call(field, value);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+
+  throw new Error(`「${name}」 칸을 ${ACT_TIMEOUT_MS}ms 안에 찾지 못했어요`);
+};

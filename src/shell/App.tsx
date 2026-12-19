@@ -5,6 +5,7 @@ import {
   type FrameToShellMessage,
   type PickedElement,
   type ShellToFrameMessage,
+  type TokenList,
 } from "../protocol/index.ts";
 import type { ElementReference } from "../protocol/chat.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -15,7 +16,8 @@ import useCamera from "./model/useCamera";
 import useBuildStatus from "./model/useBuildStatus";
 import useChat from "./model/useChat";
 import useReview from "./model/useReview";
-import type { CommentAnchor } from "../protocol/review.ts";
+import { buildApplyRequest } from "../protocol/apply.ts";
+import type { CommentAnchor, Proposal } from "../protocol/review.ts";
 import useFrameMessages from "./model/useFrameMessages";
 import useMediaQuery, { SHELL_QUERY } from "./model/useMediaQuery";
 import { findViewport, VIEWPORTS, type ViewportId } from "./model/viewports";
@@ -25,6 +27,7 @@ import ChatPanel from "./ui/ChatPanel";
 import InboxPanel from "./ui/InboxPanel";
 import Inspector from "./ui/Inspector";
 import JourneyStrip from "./ui/JourneyStrip";
+import LibraryPanel from "./ui/LibraryPanel";
 import ProposalPanel from "./ui/ProposalPanel";
 import TopBar from "./ui/TopBar";
 import TraceLine from "./ui/TraceLine";
@@ -37,7 +40,7 @@ interface Selection {
 type CompactTab = "canvas" | "proposal" | "chat" | "inspect";
 
 /** 왼쪽 패널에서 볼 것이에요. 지금 시안의 기획이나, 제안서를 모은 제안함이에요 */
-type SidebarView = "draft" | "inbox";
+type SidebarView = "draft" | "inbox" | "library";
 
 /** 주소나 댓글이 가리키는 시안, 상태, 요소예요 */
 interface LinkTarget {
@@ -72,6 +75,7 @@ const createLink = (target: LinkTarget, viewportId: string) => {
 const SIDEBAR_VIEWS: [SidebarView, string][] = [
   ["draft", "시안"],
   ["inbox", "제안함"],
+  ["library", "문서"],
 ];
 
 const COMPACT_TABS: [CompactTab, string][] = [
@@ -88,6 +92,7 @@ const CATALOG_URL = "/frame.html";
  */
 export default function App() {
   const [projectName, setProjectName] = useState<string | null>(null);
+  const [tokens, setTokens] = useState<TokenList | null>(null);
   const [draftList, setDraftList] = useState<{
     drafts: DraftSummary[] | null;
     selectedId: string | null;
@@ -103,6 +108,10 @@ export default function App() {
   });
   const [isPicking, setIsPicking] = useState(false);
   const [wantsCompare, setWantsCompare] = useState(false);
+  const [chatPrefill, setChatPrefill] = useState<{
+    text: string;
+    key: number;
+  } | null>(null);
   const [hovered, setHovered] = useState<Selection | null>(null);
   const [picked, setPicked] = useState<Selection | null>(null);
   const [focusedStateId, setFocusedStateId] = useState<string | null>(null);
@@ -195,6 +204,7 @@ export default function App() {
       // 시안 파일이 바뀌면 목록 frame이 다시 떠서 새 목록을 알려요
       setDraftList((current) => reconcileDrafts(current, message.drafts));
       setProjectName(message.project);
+      setTokens(message.tokens ?? null);
 
       return;
     }
@@ -355,6 +365,21 @@ export default function App() {
     window.setTimeout(() => composerRef.current?.focus(), 0);
   }, [isCompact]);
 
+  const requestApply = (proposal: Proposal) => {
+    const snapshot = review.snapshot;
+    setChatPrefill({
+      text: buildApplyRequest({
+        proposal,
+        comments: snapshot?.comments ?? [],
+        drafts: drafts ?? [],
+        proposalsDir:
+          snapshot?.source.kind === "files" ? snapshot.source.label : null,
+      }),
+      key: Date.now(),
+    });
+    openChat();
+  };
+
   const handleViewportChange = (id: ViewportId) => {
     setViewportId(id);
     setPicked(null);
@@ -463,6 +488,7 @@ export default function App() {
       element={elementReference}
       onDraftOpen={selectDraft}
       composerRef={composerRef}
+      prefill={chatPrefill}
     />
   );
 
@@ -563,6 +589,25 @@ export default function App() {
           onSelect={setProposalId}
           onDraftOpen={selectDraft}
           onAnchorOpen={openAnchor}
+          onApplyRequest={requestApply}
+        />
+      ) : sidebarView === "library" ? (
+        <LibraryPanel
+          drafts={drafts ?? []}
+          proposals={review.snapshot?.proposals ?? []}
+          tokens={tokens}
+          onDraftOpen={selectDraft}
+          onStateOpen={(draftId, stateId) =>
+            openAnchor({
+              draftId,
+              stateId,
+              sourceId: null,
+              filePath: null,
+              line: null,
+              elementName: null,
+            })
+          }
+          onProposalOpen={openProposal}
         />
       ) : draft && drafts ? (
         <ProposalPanel

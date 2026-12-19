@@ -27,11 +27,17 @@ const readSnapshot = async (url: string) => {
   const response = await fetch(url);
   const reader = response.body!.getReader();
   let received = "";
-  while (!received.includes("data: ") || !received.endsWith("\n\n"))
-    received += new TextDecoder().decode((await reader.read()).value);
+  const decoder = new TextDecoder();
+  // 첫 이벤트만 읽어요. 한 번에 이벤트 여럿이 올 수도 있어요
+  while (
+    !received.includes("data: ") ||
+    !received.slice(received.indexOf("data: ")).includes("\n\n")
+  )
+    received += decoder.decode((await reader.read()).value, { stream: true });
   await reader.cancel();
+  const start = received.indexOf("data: ") + 6;
 
-  return JSON.parse(received.slice(received.indexOf("data: ") + 6));
+  return JSON.parse(received.slice(start, received.indexOf("\n\n", start)));
 };
 
 describe("arche 명령", () => {
@@ -120,6 +126,13 @@ describe("arche 명령", () => {
             status: "requested",
             drafts: ["greeting"],
             requirements: ["EX-1"],
+          },
+          {
+            id: "sign-in",
+            status: "confirmed",
+            drafts: ["sign-in"],
+            requirements: ["EX-2", "EX-3"],
+            decidedBy: "예제검토자",
           },
         ],
       },

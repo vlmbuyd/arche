@@ -13,7 +13,7 @@ import {
 import { loadDrafts, toSummary, type DraftModules } from "./drafts.ts";
 import FrameRoot from "./FrameRoot.tsx";
 import { installPicker } from "./pick.ts";
-import type { TokenSource } from "./tokens.ts";
+import { listTokens, type TokenSource } from "./tokens.ts";
 
 /** 그린 뒤 메뉴가 열리고 창이 뜨는 움직임이 끝날 때까지 기다리는 시간(ms)이에요 */
 const SETTLE_MS = 360;
@@ -178,5 +178,6 @@ export const startFrame = (options: FrameOptions) => {
     type: "ready",
     project: options.project,
     drafts: loadDrafts(options.drafts).map(toSummary),
+    tokens: listTokens(options.preview.tokens),
   });
 };

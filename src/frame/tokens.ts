@@ -1,3 +1,5 @@
+import type { TokenList } from "../protocol/index.ts";
+
 /**
  * 화면에 그려진 값을 프로젝트 테마의 토큰 이름으로 거꾸로 찾아요.
  * 시안에 쓰인 색이 토큰에서 왔는지, 손으로 넣은 값인지 바로 보이게 해요.
@@ -35,6 +37,36 @@ const collectColors = (
   Object.entries(value).forEach(([key, child]) =>
     collectColors(child, [...path, key], colors),
   );
+};
+
+const listColors = (
+  value: unknown,
+  path: string[],
+  list: TokenList["colors"],
+) => {
+  if (typeof value === "string") {
+    if (path.length > 0) list.push({ name: path.join("."), value });
+
+    return;
+  }
+  if (typeof value !== "object" || value === null) return;
+
+  Object.entries(value).forEach(([key, child]) =>
+    listColors(child, [...path, key], list),
+  );
+};
+
+/** preview의 토큰을 이름과 값의 목록으로 펼쳐요. 적힌 순서를 지켜요 */
+export const listTokens = (source: TokenSource | undefined): TokenList => {
+  const colors: TokenList["colors"] = [];
+  listColors(source?.colors ?? {}, [], colors);
+
+  return {
+    colors,
+    shadows: Object.entries(source?.shadows ?? {})
+      .filter(([, value]) => typeof value === "string")
+      .map(([name, value]) => ({ name, value })),
+  };
 };
 
 const colorCache = new WeakMap<object, Map<string, string>>();
