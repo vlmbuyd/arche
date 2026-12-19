@@ -1,6 +1,6 @@
 {
   "name": "arche",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "코드가 곧 시안이 되는 디자인 툴. 프로젝트의 실제 컴포넌트로 상태별 화면을 그리고, 내 에이전트와 이야기하며 고쳐요.",
   "license": "UNLICENSED",
   "private": true,
@@ -16,6 +16,10 @@
     "./draft": {
       "types": "./dist/types/draft/index.d.ts",
       "default": "./dist/draft.js"
+    },
+    "./testing": {
+      "types": "./dist/types/draft/testing.d.ts",
+      "default": "./dist/testing.js"
     },
     "./package.json": "./package.json"
   },
