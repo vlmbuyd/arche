@@ -2375,3 +2375,30 @@ kbd {
   color: var(--a-bone-2);
   font-size: var(--a-text-xs);
 }
+
+/* ------------------------------------------------------------ 테스트 초안 */
+
+.a-test-files {
+  display: grid;
+  gap: var(--a-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a-test-files li {
+  display: flex;
+  gap: var(--a-space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.a-test-files .a-id {
+  overflow-wrap: anywhere;
+}
+
+.a-test-files__tag {
+  flex: none;
+  color: var(--a-live);
+  font-size: var(--a-text-xs);
+}

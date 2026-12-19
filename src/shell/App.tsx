@@ -16,7 +16,9 @@ import useCamera from "./model/useCamera";
 import useBuildStatus from "./model/useBuildStatus";
 import useChat from "./model/useChat";
 import useReview from "./model/useReview";
+import useTestDrafts from "./model/useTestDrafts";
 import { buildApplyRequest } from "../protocol/apply.ts";
+import { testsBlockedReason } from "../protocol/testDrafts.ts";
 import type { CommentAnchor, Proposal } from "../protocol/review.ts";
 import useFrameMessages from "./model/useFrameMessages";
 import useMediaQuery, { SHELL_QUERY } from "./model/useMediaQuery";
@@ -135,6 +137,7 @@ export default function App() {
   const inspectorRef = useRef<HTMLElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const chat = useChat();
+  const generateTests = useTestDrafts();
   const review = useReview();
   const [sidebarView, setSidebarView] = useState<SidebarView>("draft");
   const [proposalId, setProposalId] = useState<string | null>(null);
@@ -618,6 +621,11 @@ export default function App() {
           onStateSelect={focusState}
           onDraftSelect={selectDraft}
           onProposalOpen={openProposal}
+          testsBlockedReason={testsBlockedReason(
+            draft.id,
+            review.snapshot?.proposals ?? [],
+          )}
+          onTestsGenerate={() => generateTests(draft)}
         />
       ) : (
         <p className="a-empty">시안을 찾는 중</p>
