@@ -3,3 +3,6 @@ dist
 .arche-cache
 *.log
 .DS_Store
+
+# 예제의 QA 결과는 컴퓨터마다 글꼴이 달라 올리지 않아요
+examples/basic/arche/qa/

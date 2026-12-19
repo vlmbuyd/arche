@@ -35,5 +35,6 @@ export const toSummary = (draft: Draft): DraftSummary => ({
     description,
   })),
   hasCurrent: typeof draft.current === "function",
+  frame: draft.frame,
   journey: draft.journey,
 });

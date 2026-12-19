@@ -32,6 +32,8 @@ export interface DraftSummary {
   states: { id: string; name: string; description: string }[];
   /** 지금 화면(`current`)을 함께 그릴 수 있는지예요 */
   hasCurrent?: boolean;
+  /** 상태 프레임의 크기예요. QA가 이 크기로 화면을 찍어요 */
+  frame?: { width: number; height: number };
   journey?: {
     scenarioId: string;
     title: string;

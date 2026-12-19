@@ -10,6 +10,8 @@ import WebpackDevServer from "webpack-dev-server";
 
 import { createBuildEvents } from "./build/buildEvents.ts";
 import { checkScenarioIds } from "./check.ts";
+import { QaError } from "./qa/browser.ts";
+import { runQa, summarize } from "./qa/run.ts";
 import {
   createDevServerOptions,
   createFrameConfig,
@@ -30,13 +32,18 @@ const HELP = `arche: 코드가 곧 시안이 되는 디자인 툴
 사용법
   arche [dev] [--cwd <폴더>] [--port <포트>]
   arche check [--cwd <폴더>]
+  arche qa [--cwd <폴더>] [--update] [--tester <이름>]
 
   dev       캔버스와 로컬 서버를 띄워요. 명령을 비우면 dev예요.
   check     E2E 테스트 이름마다 시나리오 ID가 있는지 살펴요. 없으면 실패해요.
+  qa        시안의 여정을 단계마다 다시 그려 기준 화면과 견주고 QA 시트에 남겨요.
+            Playwright가 프로젝트에 있어야 해요. 바뀐 화면이 있으면 실패해요.
 
 옵션
   --cwd     프로젝트 폴더예요. 위로 올라가며 arche.config 파일을 찾아요.
   --port    화면 포트예요. 로컬 서버는 그다음 포트를 써요.
+  --update  qa에서 지금 화면을 새 기준으로 삼아요.
+  --tester  qa 결과에 남길 확인한 사람이에요. 비우면 arche를 쓰는 사람이에요.
   --help    이 안내를 보여요.
   --version 버전을 보여요.
 `;
@@ -151,6 +158,41 @@ const check = async (cwd: string) => {
   process.exitCode = 1;
 };
 
+/** 이 컴퓨터 시간대의 오늘이에요 */
+const today = () => {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
+
+const qa = async (
+  cwd: string,
+  { update, tester }: { update: boolean; tester: string | undefined },
+) => {
+  const config = await loadConfig(findProjectRoot(cwd), process.env);
+  const assets = distAssets();
+  if (!existsSync(assets.frameRuntime))
+    throw new ConfigError(
+      `arche 배포본이 없어요: ${assets.frameRuntime}. arche 폴더에서 pnpm build를 먼저 실행해 주세요.`,
+    );
+
+  process.chdir(config.projectRoot);
+  const run = await runQa({
+    config,
+    assets,
+    update,
+    tester: tester?.trim() || whoAmI(config.repoRoot),
+    date: today(),
+    log: (line) => console.log(line),
+  });
+  const line = summarize(run);
+  if (run.scenarios.some((scenario) => !scenario.passed)) {
+    console.error(line);
+    process.exitCode = 1;
+  } else console.log(line);
+};
+
 const dev = async (cwd: string, port: string | undefined) => {
   const env = port ? { ...process.env, ARCHE_PORT: port } : process.env;
   const config = await loadConfig(findProjectRoot(cwd), env);
@@ -200,6 +242,8 @@ export const main = async (argv: string[]) => {
     options: {
       cwd: { type: "string" },
       port: { type: "string" },
+      update: { type: "boolean" },
+      tester: { type: "string" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -209,7 +253,7 @@ export const main = async (argv: string[]) => {
   if (values.version) return void console.log(readVersion());
 
   const [command = "dev"] = positionals;
-  if (!["dev", "check"].includes(command)) {
+  if (!["dev", "check", "qa"].includes(command)) {
     console.error(`모르는 명령이에요: ${command}\n\n${HELP}`);
     process.exitCode = 1;
     return;
@@ -218,9 +262,11 @@ export const main = async (argv: string[]) => {
   try {
     const cwd = values.cwd ?? process.cwd();
     if (command === "check") await check(cwd);
+    else if (command === "qa")
+      await qa(cwd, { update: values.update ?? false, tester: values.tester });
     else await dev(cwd, values.port);
   } catch (error) {
-    if (error instanceof ConfigError) {
+    if (error instanceof ConfigError || error instanceof QaError) {
       console.error(`[arche] ${error.message}`);
       process.exitCode = 1;
       return;

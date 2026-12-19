@@ -1,6 +1,6 @@
 {
   "name": "arche",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "코드가 곧 시안이 되는 디자인 툴. 프로젝트의 실제 컴포넌트로 상태별 화면을 그리고, 내 에이전트와 이야기하며 고쳐요.",
   "license": "UNLICENSED",
   "private": true,
@@ -49,6 +49,8 @@
     "@locator/babel-jsx": "^0.5.1",
     "babel-loader": "^10.1.1",
     "html-webpack-plugin": "^5.6.8",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "webpack": "^5.109.2",
     "webpack-dev-server": "^6.0.0"
   },
@@ -66,6 +68,7 @@
     "@testing-library/react": "^16.3.2",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.1.2",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "esbuild": "^0.28.1",

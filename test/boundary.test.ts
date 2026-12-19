@@ -112,6 +112,27 @@ describe("arche 경계", () => {
     },
   );
 
+  it.each(filesIn("qa"))(
+    "%s는 화면 코드를 가져오지 않고, 비교와 빌드 도구만 써요",
+    (_, path) => {
+      const folders = readImports(path)
+        .map((source) => resolveFolder(path, source))
+        .filter((folder): folder is string => folder !== null);
+      const packages = packagesOf(path).filter(
+        (source) =>
+          !isBuiltin(source) &&
+          !["pixelmatch", "pngjs", "webpack"].includes(source),
+      );
+
+      expect(
+        folders.filter(
+          (folder) => !["qa", "protocol", "config", "build"].includes(folder),
+        ),
+      ).toEqual([]);
+      expect(packages).toEqual([]);
+    },
+  );
+
   it("server의 상대 경로 import는 .ts까지 적어요. 소스 그대로도 Node에서 돌아요", () => {
     const missing = filesIn("server").flatMap(([name, path]) =>
       readImports(path)
