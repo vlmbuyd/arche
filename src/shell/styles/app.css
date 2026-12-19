@@ -1017,13 +1017,41 @@ kbd {
   width: fit-content;
   max-width: calc(100% - 2rem);
   margin: 0 auto;
-  padding: 8px 10px 8px 16px;
+  padding: 8px 10px;
   overflow-x: auto;
   border-radius: var(--a-radius-lg);
   background: rgba(17, 17, 19, 0.9);
   backdrop-filter: blur(16px);
   box-shadow: var(--a-shadow-float);
   scrollbar-width: none;
+}
+
+.a-journey__play {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: calc(var(--a-space-2) - var(--a-space-5));
+  border-radius: 50%;
+  color: var(--a-ink-0);
+  background: var(--a-bone-0);
+  transition: background-color var(--a-duration) var(--a-ease);
+}
+
+.a-journey__play svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.a-journey__play:hover {
+  background: var(--a-bone-1);
+}
+
+.a-journey__play[aria-pressed="true"] {
+  color: var(--a-bone-0);
+  background: var(--a-ember);
 }
 
 .a-journey__meta {
