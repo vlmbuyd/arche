@@ -1,11 +1,17 @@
 import type { ReactNode } from "react";
 
-/** 이 예제의 테마예요. 검사 카드가 화면 색을 이 이름으로 거꾸로 찾아요 */
+/** 이 예제의 테마예요. 검사 카드와 디자인 시스템 페이지가 이 이름을 써요 */
 export const tokens = {
   colors: {
     ink: "#1A1A1A",
+    muted: "#6B6B66",
     paper: "#FAFAF7",
-    accent: { strong: "#2F5BEA" },
+    line: "#DEDDD6",
+    danger: "#D93A2B",
+    accent: { strong: "#2F5BEA", soft: "#93A8F0" },
+  },
+  shadows: {
+    card: "0 12px 32px -12px rgba(26, 26, 26, 0.18)",
   },
 };
 
@@ -16,6 +22,7 @@ export function Wrapper({ children }: { children: ReactNode }) {
       style={{
         minHeight: "100vh",
         padding: 24,
+        boxSizing: "border-box",
         background: tokens.colors.paper,
         color: tokens.colors.ink,
         fontFamily: "system-ui, sans-serif",
