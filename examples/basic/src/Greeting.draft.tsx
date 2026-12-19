@@ -1,6 +1,7 @@
 import { clickButton, defineDraft } from "arche/draft";
 
 import Greeting from "./Greeting";
+import LegacyGreeting from "./LegacyGreeting";
 
 export default defineDraft({
   id: "greeting",
@@ -9,6 +10,7 @@ export default defineDraft({
   requirements: [{ id: "EX-1", summary: "버튼을 누르면 인사 문장이 바뀐다" }],
   frame: { width: 480, height: 240 },
   render: () => <Greeting name="arche" />,
+  current: () => <LegacyGreeting name="arche" />,
   states: [
     {
       id: "Default",

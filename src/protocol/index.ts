@@ -24,6 +24,8 @@ export interface DraftSummary {
   sourcePath: string;
   requirements: { id: string; summary: string }[];
   states: { id: string; name: string; description: string }[];
+  /** 지금 화면(`current`)을 함께 그릴 수 있는지예요 */
+  hasCurrent?: boolean;
   journey?: {
     scenarioId: string;
     title: string;
@@ -52,7 +54,9 @@ export interface PickedElement {
 
 export type ShellToFrameMessage =
   | { type: "pickMode"; isEnabled: boolean }
-  | { type: "highlight"; sourceId: string | null };
+  | { type: "highlight"; sourceId: string | null }
+  /** 그 요소를 골라 picked로 알려 달라는 말이에요. 링크와 댓글이 가리키는 요소를 다시 열 때 써요 */
+  | { type: "select"; sourceId: string };
 
 export type FrameToShellMessage =
   | { type: "ready"; project: string; drafts: DraftSummary[] }
@@ -114,5 +118,12 @@ export function unwrapMessage<Message>(data: unknown) {
 }
 
 /** frame 주소를 만들어요. shell과 frame이 같은 규칙을 쓰도록 한 곳에 둬요 */
-export const getFrameUrl = (draftId: string, stateId: string) =>
-  `/frame.html?draft=${encodeURIComponent(draftId)}&state=${encodeURIComponent(stateId)}`;
+/** frame이 그리는 쪽이에요. draft는 시안, current는 제안 전 지금 화면이에요 */
+export type FrameView = "draft" | "current";
+
+export const getFrameUrl = (
+  draftId: string,
+  stateId: string,
+  view: FrameView = "draft",
+) =>
+  `/frame.html?draft=${encodeURIComponent(draftId)}&state=${encodeURIComponent(stateId)}${view === "current" ? "&view=current" : ""}`;

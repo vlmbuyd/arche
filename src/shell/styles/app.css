@@ -261,6 +261,7 @@ kbd {
   border-radius: var(--a-radius-sm);
   color: var(--a-bone-1);
   font-size: var(--a-text-sm);
+  white-space: nowrap;
   transition:
     color var(--a-duration) var(--a-ease),
     background-color var(--a-duration) var(--a-ease),
@@ -648,6 +649,12 @@ kbd {
   text-overflow: ellipsis;
 }
 
+.a-frame__comments {
+  color: var(--a-bone-1);
+  font-size: var(--a-text-xs);
+  white-space: nowrap;
+}
+
 .a-frame__status {
   flex: 0 0 auto;
   width: 6px;
@@ -693,6 +700,40 @@ kbd {
   box-shadow:
     0 0 0 1px rgba(242, 104, 60, 0.55),
     0 24px 64px -24px rgba(0, 0, 0, 0.7);
+}
+
+.a-frame__pair {
+  display: flex;
+  gap: 40px;
+}
+
+.a-frame__pair--below {
+  flex-direction: column;
+}
+
+/* 지금 화면은 견주어 보기만 해서 바탕을 한 톤 가라앉혀요 */
+.a-frame__surface--current {
+  box-shadow:
+    0 0 0 1px var(--a-line),
+    0 24px 64px -24px rgba(0, 0, 0, 0.5);
+}
+
+.a-frame__tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.72);
+  color: #f4f1ec;
+  font-size: calc(11px * var(--a-label-scale, 1));
+  line-height: 1.6;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.a-frame__surface--current .a-frame__tag {
+  background: rgba(20, 18, 16, 0.45);
 }
 
 .a-frame__surface iframe {
@@ -1269,8 +1310,97 @@ kbd {
   white-space: nowrap;
 }
 
-.a-inspector__ask {
+.a-inspector__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a-space-2);
+}
+
+.a-inspector__tools .a-button[aria-pressed="true"] {
+  color: var(--a-bone-0);
+  background: var(--a-ink-3);
+}
+
+.a-inspector__note {
+  margin: 0;
+  color: var(--a-bone-2);
+  font-size: var(--a-text-sm);
+  line-height: 1.5;
+}
+
+.a-comment-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--a-space-2);
+}
+
+.a-comment-form__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--a-space-2) var(--a-space-3);
+  border: 0;
+  border-radius: var(--a-radius-sm);
+  color: var(--a-bone-0);
+  font: inherit;
+  font-size: var(--a-text-sm);
+  line-height: 1.5;
+  background: var(--a-ink-1);
+  box-shadow: inset 0 0 0 1px var(--a-line);
+  resize: vertical;
+}
+
+.a-comment-form__input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--a-line-strong);
+}
+
+/* 댓글 목록 */
+.a-comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a-comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a-space-1);
+}
+
+.a-comment__meta {
+  display: flex;
+  gap: var(--a-space-2);
+  color: var(--a-bone-2);
+  font-size: var(--a-text-xs);
+}
+
+.a-comment__author {
+  color: var(--a-bone-1);
+  font-weight: 600;
+}
+
+.a-comment__body {
+  margin: 0;
+  color: var(--a-bone-0);
+  font-size: var(--a-text-sm);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+/* 댓글이 가리키는 요소는 코드와 이어진 곳이라 엠버로 적어요 */
+.a-comment__anchor {
   align-self: flex-start;
+  color: var(--a-ember);
+  font-family: var(--a-font-mono);
+  font-size: var(--a-text-xs);
+}
+
+.a-comment__anchor:hover {
+  text-decoration: underline;
 }
 
 /* ------------------------------------------------------------ 오른쪽 AI 패널 */

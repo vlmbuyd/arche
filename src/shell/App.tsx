@@ -10,11 +10,12 @@ import type { ElementReference } from "../protocol/chat.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { reconcileDrafts } from "./model/draftList";
-import { layoutFrames } from "./model/layout";
+import { layoutFrames, type CompareLayout } from "./model/layout";
 import useCamera from "./model/useCamera";
 import useBuildStatus from "./model/useBuildStatus";
 import useChat from "./model/useChat";
 import useReview from "./model/useReview";
+import type { CommentAnchor } from "../protocol/review.ts";
 import useFrameMessages from "./model/useFrameMessages";
 import useMediaQuery, { SHELL_QUERY } from "./model/useMediaQuery";
 import { findViewport, VIEWPORTS, type ViewportId } from "./model/viewports";
@@ -37,6 +38,36 @@ type CompactTab = "canvas" | "proposal" | "chat" | "inspect";
 
 /** 왼쪽 패널에서 볼 것이에요. 지금 시안의 기획이나, 제안서를 모은 제안함이에요 */
 type SidebarView = "draft" | "inbox";
+
+/** 주소나 댓글이 가리키는 시안, 상태, 요소예요 */
+interface LinkTarget {
+  draftId: string;
+  stateId: string;
+  sourceId: string | null;
+}
+
+/** 주소의 `?draft=&state=&element=`를 읽어요. 링크 복사로 만든 주소예요 */
+const readLinkTarget = (): LinkTarget | null => {
+  const params = new URLSearchParams(window.location.search);
+  const draftId = params.get("draft");
+  const stateId = params.get("state");
+
+  return draftId && stateId
+    ? { draftId, stateId, sourceId: params.get("element") }
+    : null;
+};
+
+/** 요소를 다시 여는 arche 주소예요. 화면 폭도 함께 담아요 */
+const createLink = (target: LinkTarget, viewportId: string) => {
+  const params = new URLSearchParams({
+    draft: target.draftId,
+    state: target.stateId,
+  });
+  if (target.sourceId) params.set("element", target.sourceId);
+  if (viewportId !== "desktop") params.set("viewport", viewportId);
+
+  return `${window.location.origin}${window.location.pathname}?${params}`;
+};
 
 const SIDEBAR_VIEWS: [SidebarView, string][] = [
   ["draft", "시안"],
@@ -71,6 +102,7 @@ export default function App() {
     );
   });
   const [isPicking, setIsPicking] = useState(false);
+  const [wantsCompare, setWantsCompare] = useState(false);
   const [hovered, setHovered] = useState<Selection | null>(null);
   const [picked, setPicked] = useState<Selection | null>(null);
   const [focusedStateId, setFocusedStateId] = useState<string | null>(null);
@@ -97,6 +129,8 @@ export default function App() {
   const review = useReview();
   const [sidebarView, setSidebarView] = useState<SidebarView>("draft");
   const [proposalId, setProposalId] = useState<string | null>(null);
+  // 링크나 댓글이 가리키는 곳이에요. 그 상태가 그려지면 맞추고 요소를 다시 골라요
+  const [target, setTarget] = useState<LinkTarget | null>(readLinkTarget);
   const build = useBuildStatus();
 
   const { drafts } = draftList;
@@ -110,9 +144,16 @@ export default function App() {
     () => (isCompact ? { ...baseViewport, columns: 1 } : baseViewport),
     [baseViewport, isCompact],
   );
+  // 지금 화면이 없는 시안으로 옮기면 비교를 쉬었다가, 있는 시안으로 오면 다시 켜요
+  const isComparing = wantsCompare && Boolean(draft?.hasCurrent);
+  const compareLayout: CompareLayout | undefined = isComparing
+    ? isCompact
+      ? "below"
+      : "beside"
+    : undefined;
   const layout = useMemo(
-    () => layoutFrames(draft?.states.length ?? 0, viewport),
-    [draft, viewport],
+    () => layoutFrames(draft?.states.length ?? 0, viewport, compareLayout),
+    [draft, viewport, compareLayout],
   );
 
   const sendToFrame = useCallback(
@@ -208,8 +249,41 @@ export default function App() {
     [canvasSize, draft, fitBox, isCompact, layout],
   );
 
+  // 가리킨 시안을 열고, 그 상태가 그려지면 맞춘 뒤 요소를 다시 골라요
+  useEffect(() => {
+    if (!target || !drafts) return;
+
+    if (!drafts.some((candidate) => candidate.id === target.draftId)) {
+      setTarget(null);
+
+      return;
+    }
+    if (draft?.id !== target.draftId) {
+      setDraftList((current) => ({ ...current, selectedId: target.draftId }));
+
+      return;
+    }
+    if (!renderedStateIds.has(target.stateId) || canvasSize.width === 0) return;
+
+    focusState(target.stateId);
+    if (target.sourceId)
+      sendToFrame(target.stateId, {
+        type: "select",
+        sourceId: target.sourceId,
+      });
+    setTarget(null);
+  }, [
+    canvasSize.width,
+    draft,
+    drafts,
+    focusState,
+    renderedStateIds,
+    sendToFrame,
+    target,
+  ]);
+
   // 처음 열었을 때와 화면 폭을 바꿨을 때 모든 프레임이 보이게 맞춰요
-  const fittedKey = `${draft?.id}-${viewportId}-${isCompact}-${canvasSize.width > 0}`;
+  const fittedKey = `${draft?.id}-${viewportId}-${isCompact}-${isComparing}-${canvasSize.width > 0}`;
   const lastFittedKey = useRef("");
   useEffect(() => {
     if (!draft || canvasSize.width === 0 || lastFittedKey.current === fittedKey)
@@ -218,12 +292,13 @@ export default function App() {
     lastFittedKey.current = fittedKey;
     if (isCompact) {
       // 좁은 화면은 폭에 맞추고 첫 프레임부터 보여요
-      const zoom = Math.min(1, (canvasSize.width - 32) / viewport.width);
+      const width = layout.boxes[0]?.width ?? viewport.width;
+      const zoom = Math.min(1, (canvasSize.width - 32) / width);
       fitBox(
         {
           x: 0,
           y: 0,
-          width: viewport.width,
+          width,
           height: (canvasSize.height - 32) / zoom,
         },
         canvasSize,
@@ -232,7 +307,16 @@ export default function App() {
     } else {
       fitAll();
     }
-  }, [canvasSize, draft, fitAll, fitBox, fittedKey, isCompact, viewport.width]);
+  }, [
+    canvasSize,
+    draft,
+    fitAll,
+    fitBox,
+    fittedKey,
+    isCompact,
+    layout.boxes,
+    viewport.width,
+  ]);
 
   useEffect(() => {
     broadcast({ type: "pickMode", isEnabled: isPicking });
@@ -389,6 +473,46 @@ export default function App() {
       )) ??
     null;
 
+  const openAnchor = (anchor: CommentAnchor) => {
+    setTarget({
+      draftId: anchor.draftId,
+      stateId: anchor.stateId,
+      sourceId: anchor.sourceId,
+    });
+    if (isCompact) setCompactTab("canvas");
+  };
+
+  const commentCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const comment of review.snapshot?.comments ?? [])
+      if (comment.anchor && comment.anchor.draftId === draft?.id)
+        counts.set(
+          comment.anchor.stateId,
+          (counts.get(comment.anchor.stateId) ?? 0) + 1,
+        );
+
+    return counts;
+  }, [draft?.id, review.snapshot]);
+
+  const commentOnPicked = async (body: string) => {
+    if (!linkedProposal || !picked || !draft)
+      return { ok: false as const, message: "댓글을 남길 제안서가 없어요" };
+
+    return review.send({
+      type: "comment",
+      proposalId: linkedProposal.id,
+      body,
+      anchor: {
+        draftId: draft.id,
+        stateId: picked.stateId,
+        sourceId: picked.element.sourceId,
+        filePath: picked.element.filePath,
+        line: picked.element.line,
+        elementName: picked.element.elementName,
+      },
+    });
+  };
+
   const openProposal = (id: string) => {
     setProposalId(id);
     setSidebarView("inbox");
@@ -438,6 +562,7 @@ export default function App() {
           selectedId={proposalId}
           onSelect={setProposalId}
           onDraftOpen={selectDraft}
+          onAnchorOpen={openAnchor}
         />
       ) : draft && drafts ? (
         <ProposalPanel
@@ -463,6 +588,24 @@ export default function App() {
       isPreview={!picked}
       onClose={clearSelection}
       onAsk={picked ? openChat : undefined}
+      onComment={picked ? commentOnPicked : undefined}
+      commentBlockedReason={
+        linkedProposal
+          ? null
+          : "이 시안이 붙은 제안서가 없어 댓글을 남길 곳이 없어요"
+      }
+      link={
+        picked && draft
+          ? createLink(
+              {
+                draftId: draft.id,
+                stateId: picked.stateId,
+                sourceId: picked.element.sourceId,
+              },
+              viewportId,
+            )
+          : undefined
+      }
     />
   );
 
@@ -487,8 +630,15 @@ export default function App() {
         isPicking={isPicking}
         onPickToggle={() => setIsPicking((current) => !current)}
         zoom={camera.zoom}
+        isComparing={isComparing}
+        onCompareToggle={
+          draft?.hasCurrent
+            ? () => setWantsCompare((current) => !current)
+            : undefined
+        }
         onFit={fitAll}
         isCompact={isCompact}
+        isMedium={isMedium}
         onPanelToggle={
           isMedium && !isCompact
             ? () => setIsPanelOpen((current) => !current)
@@ -522,6 +672,8 @@ export default function App() {
               renderedStateIds={renderedStateIds}
               focusedStateId={focusedStateId}
               pickedStateId={picked?.stateId ?? null}
+              compareLayout={compareLayout}
+              commentCounts={commentCounts}
               registerFrame={registerFrame}
               onPan={panBy}
               onZoom={zoomAt}

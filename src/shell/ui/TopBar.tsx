@@ -11,7 +11,12 @@ interface TopBarProps {
   onPickToggle: () => void;
   zoom: number;
   onFit: () => void;
+  isComparing: boolean;
+  /** 지금 화면을 그릴 수 있는 시안에서만 있어요 */
+  onCompareToggle?: () => void;
   isCompact: boolean;
+  /** 태블릿 폭이에요. 상단 줄이 좁아 일부 단추는 아이콘만 보여요 */
+  isMedium?: boolean;
   /** 태블릿 폭에서 왼쪽 제안 패널을 여닫아요. 넓은 화면에서는 없어요 */
   onPanelToggle?: () => void;
   isChatOpen: boolean;
@@ -31,7 +36,10 @@ export default function TopBar({
   onPickToggle,
   zoom,
   onFit,
+  isComparing,
+  onCompareToggle,
   isCompact,
+  isMedium = false,
   onPanelToggle,
   isChatOpen,
   isAgentWorking,
@@ -74,9 +82,20 @@ export default function TopBar({
           </span>
         </nav>
         {!isCompact && (
-          <span className={`a-pill${isLive ? " a-pill--live" : ""}`}>
+          <span
+            className={`a-pill${isLive ? " a-pill--live" : ""}`}
+            title={isLive ? "코드와 연결됨" : "연결하는 중"}
+          >
             <span className="a-pill__dot" aria-hidden="true" />
-            {isLive ? "코드와 연결됨" : "연결하는 중"}
+            {isMedium ? (
+              <span className="a-visually-hidden">
+                {isLive ? "코드와 연결됨" : "연결하는 중"}
+              </span>
+            ) : isLive ? (
+              "코드와 연결됨"
+            ) : (
+              "연결하는 중"
+            )}
           </span>
         )}
       </div>
@@ -105,6 +124,7 @@ export default function TopBar({
           className="a-tool"
           aria-pressed={isPicking}
           onClick={onPickToggle}
+          aria-label="고르기"
           title="요소 고르기 (V)"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -112,9 +132,25 @@ export default function TopBar({
             <circle className="a-tool__core" cx="8" cy="8" r="1.5" />
             <path d="M8 0.75v2.5M8 12.75v2.5M0.75 8h2.5M12.75 8h2.5" />
           </svg>
-          {!isCompact && <span>고르기</span>}
-          {!isCompact && <kbd>V</kbd>}
+          {!isCompact && !isMedium && <span>고르기</span>}
+          {!isCompact && !isMedium && <kbd>V</kbd>}
         </button>
+        {onCompareToggle && (
+          <button
+            type="button"
+            className="a-tool a-tool--plain"
+            aria-pressed={isComparing}
+            onClick={onCompareToggle}
+            aria-label="지금과 비교"
+            title="상태마다 제안 전 지금 화면을 함께 놓아요"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="1.75" y="3.25" width="5.5" height="9.5" rx="1" />
+              <rect x="8.75" y="3.25" width="5.5" height="9.5" rx="1" />
+            </svg>
+            {!isCompact && !isMedium && <span>지금과 비교</span>}
+          </button>
+        )}
         {!isCompact && (
           <button
             type="button"

@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import type { FrameBox } from "../model/layout";
+import type { CompareLayout, FrameBox } from "../model/layout";
 import type { Camera } from "../model/useCamera";
 import type { Viewport } from "../model/viewports";
 
@@ -20,6 +20,10 @@ interface CanvasProps {
   renderedStateIds: ReadonlySet<string>;
   focusedStateId: string | null;
   pickedStateId: string | null;
+  /** 있으면 상태마다 지금 화면을 시안 옆이나 아래에 함께 그려요 */
+  compareLayout?: CompareLayout;
+  /** 상태마다 달린 댓글 수예요 */
+  commentCounts?: ReadonlyMap<string, number>;
   registerFrame: (stateId: string, frame: HTMLIFrameElement | null) => void;
   onPan: (dx: number, dy: number) => void;
   onZoom: (px: number, py: number, factor: number) => void;
@@ -41,6 +45,8 @@ export default function Canvas({
   renderedStateIds,
   focusedStateId,
   pickedStateId,
+  compareLayout,
+  commentCounts,
   registerFrame,
   onPan,
   onZoom,
@@ -173,24 +179,54 @@ export default function Canvas({
                 </span>
                 <span className="a-frame__name">{state.name}</span>
                 <span className="a-frame__id">{state.id}</span>
+                {(commentCounts?.get(state.id) ?? 0) > 0 && (
+                  <span className="a-frame__comments">
+                    댓글 {commentCounts?.get(state.id)}
+                  </span>
+                )}
                 <span
                   className={`a-frame__status${isRendered ? " a-frame__status--live" : ""}`}
                   aria-hidden="true"
                 />
               </button>
               <div
-                className="a-frame__surface"
-                style={{ width: viewport.width, height: viewport.height }}
+                className={`a-frame__pair${compareLayout === "below" ? " a-frame__pair--below" : ""}`}
               >
-                <iframe
-                  ref={(frame) => registerFrame(state.id, frame)}
-                  title={`${draft.title}: ${state.name}`}
-                  src={getFrameUrl(draft.id, state.id)}
-                  width={viewport.width}
-                  height={viewport.height}
-                />
-                {!isRendered && (
-                  <div className="a-frame__loading" aria-hidden="true" />
+                <div
+                  className="a-frame__surface"
+                  style={{ width: viewport.width, height: viewport.height }}
+                >
+                  <iframe
+                    ref={(frame) => registerFrame(state.id, frame)}
+                    title={`${draft.title}: ${state.name}`}
+                    src={getFrameUrl(draft.id, state.id)}
+                    width={viewport.width}
+                    height={viewport.height}
+                  />
+                  {!isRendered && (
+                    <div className="a-frame__loading" aria-hidden="true" />
+                  )}
+                  {compareLayout && (
+                    <span className="a-frame__tag" aria-hidden="true">
+                      시안
+                    </span>
+                  )}
+                </div>
+                {compareLayout && (
+                  <div
+                    className="a-frame__surface a-frame__surface--current"
+                    style={{ width: viewport.width, height: viewport.height }}
+                  >
+                    <iframe
+                      title={`${draft.title}: ${state.name} (지금)`}
+                      src={getFrameUrl(draft.id, state.id, "current")}
+                      width={viewport.width}
+                      height={viewport.height}
+                    />
+                    <span className="a-frame__tag" aria-hidden="true">
+                      지금
+                    </span>
+                  </div>
                 )}
               </div>
             </section>

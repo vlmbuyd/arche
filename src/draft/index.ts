@@ -19,6 +19,11 @@ export interface Draft {
   /** 모든 상태를 감싸는 자리예요. 라우터나 Provider처럼 컴포넌트가 기대는 것을 둬요 */
   wrap?: (children: ReactNode) => ReactNode;
   render: () => ReactNode;
+  /**
+   * 제안 전 지금 화면이에요. 지금 쓰는 컴포넌트를 그려요.
+   * 있으면 캔버스에서 「지금과 비교」로 상태마다 시안과 나란히 봐요. 같은 상태의 응답과 동작을 그대로 써요
+   */
+  current?: () => ReactNode;
   states: DraftState[];
   /** 상태를 이어 한 사람이 겪는 흐름으로 보여요 */
   journey?: {

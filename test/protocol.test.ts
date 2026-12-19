@@ -36,6 +36,9 @@ describe("protocol", () => {
     expect(getFrameUrl("log out", "a&b")).toBe(
       "/frame.html?draft=log%20out&state=a%26b",
     );
+    expect(getFrameUrl("a", "b", "current")).toBe(
+      "/frame.html?draft=a&state=b&view=current",
+    );
   });
 
   it("입력 중인 칸에서는 단축키를 받지 않아요", () => {

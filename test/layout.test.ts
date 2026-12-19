@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { FRAME_GAP, layoutFrames } from "../src/shell/model/layout.ts";
+import {
+  COMPARE_GAP,
+  FRAME_GAP,
+  layoutFrames,
+} from "../src/shell/model/layout.ts";
 import { splitSourcePath } from "../src/shell/model/sourcePath.ts";
 import { findViewport } from "../src/shell/model/viewports.ts";
 
@@ -24,6 +28,35 @@ describe("layoutFrames", () => {
     const viewport = findViewport("mobile");
 
     expect(layoutFrames(1, viewport).size.width).toBe(viewport.width);
+  });
+
+  it("지금과 비교하면 칸 폭이 두 장만큼이고 열은 반으로 줄어요", () => {
+    const viewport = findViewport("desktop");
+    const pair = viewport.width * 2 + COMPARE_GAP;
+    const { boxes } = layoutFrames(2, viewport, "beside");
+
+    expect(boxes.map(({ x, y, width }) => [x, y, width])).toEqual([
+      [0, 0, pair],
+      [0, viewport.height + FRAME_GAP, pair],
+    ]);
+    expect(
+      layoutFrames(3, { ...viewport, columns: 4 }, "beside").boxes[1].x,
+    ).toBe(pair + FRAME_GAP);
+  });
+
+  it("좁은 화면에서 비교하면 지금 화면을 아래에 쌓아 칸 높이가 두 배예요", () => {
+    const viewport = { ...findViewport("mobile"), columns: 1 };
+    const { boxes, size } = layoutFrames(2, viewport, "below");
+    const tall = viewport.height * 2 + COMPARE_GAP;
+
+    expect(boxes[0]).toEqual({
+      x: 0,
+      y: 0,
+      width: viewport.width,
+      height: tall,
+    });
+    expect(boxes[1].y).toBe(tall + FRAME_GAP);
+    expect(size.height).toBe(tall * 2 + FRAME_GAP);
   });
 });
 
