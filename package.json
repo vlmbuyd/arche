@@ -1,7 +1,17 @@
 {
   "name": "arche",
   "version": "0.7.0",
-  "description": "코드가 곧 시안이 되는 디자인 툴. 프로젝트의 실제 컴포넌트로 상태별 화면을 그리고, 내 에이전트와 이야기하며 고쳐요.",
+  "keywords": [
+    "design",
+    "design-tool",
+    "react",
+    "storybook-alternative",
+    "visual-regression",
+    "qa",
+    "acp",
+    "ai-agent"
+  ],
+  "description": "코드로 그리는 시안 캔버스. 실제 React 컴포넌트를 상태별로 펼쳐 보고, 제안서로 검토하고 결정하고, 확정한 시안을 테스트와 시각 QA까지 이어요.",
   "license": "UNLICENSED",
   "private": true,
   "type": "module",
