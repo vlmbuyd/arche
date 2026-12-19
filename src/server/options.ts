@@ -1,6 +1,7 @@
 import type { ProposalStatus } from "../protocol/review.ts";
 import type { ProjectInfo } from "./chat/prompt.ts";
 import type { NotionProperties } from "./review/notionSource.ts";
+import type { TestsOptions } from "./tests/writer.ts";
 
 type Statuses = Partial<Record<ProposalStatus, string>>;
 
@@ -24,6 +25,8 @@ export interface ServerOptions {
   review: ReviewOptions;
   /** 지금 arche를 쓰는 사람이에요. 결정에 이 이름을 남겨요 */
   me: string;
+  /** 테스트 초안을 쓸 곳이에요. 없으면 테스트 초안 명령을 받지 않아요 */
+  tests?: TestsOptions;
 }
 
 /** 로컬 서버는 이 환경 변수로 값을 받아요 */

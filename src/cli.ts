@@ -9,6 +9,7 @@ import webpack from "webpack";
 import WebpackDevServer from "webpack-dev-server";
 
 import { createBuildEvents } from "./build/buildEvents.ts";
+import { checkScenarioIds } from "./check.ts";
 import {
   createDevServerOptions,
   createFrameConfig,
@@ -28,8 +29,10 @@ const HELP = `arche: 코드가 곧 시안이 되는 디자인 툴
 
 사용법
   arche [dev] [--cwd <폴더>] [--port <포트>]
+  arche check [--cwd <폴더>]
 
   dev       캔버스와 로컬 서버를 띄워요. 명령을 비우면 dev예요.
+  check     E2E 테스트 이름마다 시나리오 ID가 있는지 살펴요. 없으면 실패해요.
 
 옵션
   --cwd     프로젝트 폴더예요. 위로 올라가며 arche.config 파일을 찾아요.
@@ -98,6 +101,12 @@ const startServer = (config: ResolvedConfig, serverEntry: string) => {
     agents: config.agents,
     review: config.review,
     me: whoAmI(config.repoRoot),
+    tests: {
+      projectRoot: config.projectRoot,
+      dir: config.tests.dir,
+      e2eDir: config.tests.e2eDir,
+      previewPath: config.previewPath,
+    },
   };
 
   const child = spawn(process.execPath, [serverEntry], {
@@ -113,6 +122,33 @@ const startServer = (config: ResolvedConfig, serverEntry: string) => {
   });
 
   return child;
+};
+
+const check = async (cwd: string) => {
+  const config = await loadConfig(findProjectRoot(cwd), process.env);
+  const { fileCount, problems } = checkScenarioIds(
+    config.projectRoot,
+    config.tests.checkDirs,
+    config.tests.scenarioPattern,
+  );
+  const where = config.tests.checkDirs
+    .map((dir) => relative(config.projectRoot, dir) || ".")
+    .join(", ");
+
+  if (problems.length === 0) {
+    console.log(
+      `[arche] E2E 파일 ${fileCount}개를 살폈어요. 모든 테스트에 시나리오 ID가 있어요 (${where})`,
+    );
+
+    return;
+  }
+
+  console.error(
+    `[arche] 시나리오 ID가 없는 E2E 테스트가 ${problems.length}개 있어요. 이름에 [QA-1]처럼 ID를 넣어 주세요`,
+  );
+  for (const problem of problems)
+    console.error(`  ${problem.file}: ${problem.title}`);
+  process.exitCode = 1;
 };
 
 const dev = async (cwd: string, port: string | undefined) => {
@@ -173,14 +209,16 @@ export const main = async (argv: string[]) => {
   if (values.version) return void console.log(readVersion());
 
   const [command = "dev"] = positionals;
-  if (command !== "dev") {
+  if (!["dev", "check"].includes(command)) {
     console.error(`모르는 명령이에요: ${command}\n\n${HELP}`);
     process.exitCode = 1;
     return;
   }
 
   try {
-    await dev(values.cwd ?? process.cwd(), values.port);
+    const cwd = values.cwd ?? process.cwd();
+    if (command === "check") await check(cwd);
+    else await dev(cwd, values.port);
   } catch (error) {
     if (error instanceof ConfigError) {
       console.error(`[arche] ${error.message}`);

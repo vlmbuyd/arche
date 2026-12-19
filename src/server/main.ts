@@ -5,6 +5,8 @@ import { SERVER_OPTIONS_ENV, type ServerOptions } from "./options.ts";
 import { createReviewSource } from "./review/createSource.ts";
 import { ReviewService } from "./review/service.ts";
 import type { ReviewSource } from "./review/source.ts";
+import { testsBlockedReason } from "../protocol/testDrafts.ts";
+import { TestDraftWriter } from "./tests/writer.ts";
 
 /** 노션을 30초마다 다시 읽어요. 제안함을 보고 있는 동안만 읽어요 */
 const NOTION_POLL_MS = 30_000;
@@ -56,10 +58,17 @@ const run = () => {
     pollMs: NOTION_POLL_MS,
   });
 
+  const tests = options.tests
+    ? new TestDraftWriter(options.tests, (draftId) =>
+        testsBlockedReason(draftId, review.snapshot().proposals),
+      )
+    : undefined;
+
   const server = createArcheServer(
     session,
     createAllowedOrigins(options.shellPort),
     review,
+    tests,
   );
 
   server.listen(options.serverPort, "127.0.0.1", () => {

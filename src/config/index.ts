@@ -38,6 +38,39 @@ export interface ArcheConfig {
   agentGuide?: string;
   /** 제안서를 읽고 검토 상태를 적을 곳이에요. 비우면 `arche/proposals` 폴더의 `*.md`예요 */
   review?: ReviewConfig;
+  /** 확정한 시안에서 만드는 테스트 초안과 E2E 시나리오 ID 검사예요 */
+  tests?: TestsConfig;
+  /** `arche qa`가 여정을 다시 돌리고 화면을 견주는 설정이에요 */
+  qa?: QaConfig;
+}
+
+export interface TestsConfig {
+  /** 통합 테스트 초안 폴더예요. 프로젝트 루트 기준이고, 기본값은 `arche/tests`예요 */
+  dir?: string;
+  /** E2E 초안 폴더이자 `arche check`가 시나리오 ID를 살필 폴더예요. 기본값은 `arche/e2e`예요 */
+  e2eDir?: string;
+  /** `arche check`가 함께 살필 E2E 폴더예요. 프로젝트에 이미 있는 Playwright 폴더를 넣어요 */
+  checkDirs?: string[];
+  /** 시나리오 ID 정규식이에요. 기본값은 `QA-1`, `AUTH-QA-019` 같은 모양이에요 */
+  scenarioPattern?: string;
+}
+
+export interface QaConfig {
+  /** 기준 화면, 결과, 이슈 초안을 둘 폴더예요. 기본값은 `arche/qa`예요 */
+  dir?: string;
+  /** 픽셀이 이 비율보다 많이 달라지면 실패예요. 기본값은 0.001(0.1%)이에요 */
+  threshold?: number;
+  /** 결과를 남길 QA 시트예요. 비우면 `arche/qa/results.csv`에만 남겨요 */
+  sheet?: {
+    source: "notion";
+    database: string;
+    properties?: Partial<
+      Record<
+        "scenario" | "title" | "result" | "date" | "tester" | "memo",
+        string
+      >
+    >;
+  };
 }
 
 /**

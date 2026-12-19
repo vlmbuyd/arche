@@ -51,6 +51,7 @@ await Promise.all([
     entryPoints: {
       index: src("config/index.ts"),
       draft: src("draft/index.ts"),
+      testing: src("draft/testing.ts"),
     },
     outdir: dist,
     platform: "neutral",

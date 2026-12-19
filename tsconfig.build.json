@@ -8,5 +8,9 @@
     "rootDir": "src",
     "outDir": "dist/types"
   },
-  "include": ["src/config/index.ts", "src/draft/index.ts"]
+  "include": [
+    "src/config/index.ts",
+    "src/draft/index.ts",
+    "src/draft/testing.ts"
+  ]
 }

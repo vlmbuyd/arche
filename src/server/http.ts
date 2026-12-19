@@ -16,8 +16,13 @@ import {
   REVIEW_COMMAND_PATH,
   REVIEW_EVENTS_PATH,
 } from "../protocol/review.ts";
+import {
+  parseTestsCommand,
+  TESTS_COMMAND_PATH,
+} from "../protocol/testDrafts.ts";
 import { CommandRejected, type ChatSession } from "./chat/session.ts";
 import type { ReviewService } from "./review/service.ts";
+import type { TestDraftWriter } from "./tests/writer.ts";
 
 /** 명령 하나의 최대 크기예요. 긴 말도 넉넉히 들어가요 */
 const MAX_BODY_BYTES = 256 * 1024;
@@ -135,7 +140,7 @@ const runCommand = async <Command>(
   request: IncomingMessage,
   response: ServerResponse,
   parse: (value: unknown) => Command | null,
-  handle: (command: Command) => Promise<void>,
+  handle: (command: Command) => Promise<void | object>,
 ) => {
   let body: unknown;
   try {
@@ -154,8 +159,8 @@ const runCommand = async <Command>(
   }
 
   try {
-    await handle(command);
-    sendJson(response, 202, { ok: true });
+    const result = await handle(command);
+    sendJson(response, 202, { ok: true, ...(result ?? {}) });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     sendJson(response, error instanceof CommandRejected ? 409 : 500, {
@@ -168,6 +173,7 @@ export const createArcheServer = (
   session: ChatSession,
   allowedOrigins: ReadonlySet<string>,
   review?: ReviewService,
+  tests?: TestDraftWriter,
 ): Server =>
   createServer((request, response) => {
     if (!isAllowedRequest(request, allowedOrigins)) {
@@ -212,6 +218,14 @@ export const createArcheServer = (
     if (review && request.method === "POST" && path === REVIEW_COMMAND_PATH) {
       void runCommand(request, response, parseReviewCommand, (command) =>
         review.handle(command),
+      );
+
+      return;
+    }
+
+    if (tests && request.method === "POST" && path === TESTS_COMMAND_PATH) {
+      void runCommand(request, response, parseTestsCommand, (command) =>
+        tests.generate(command.draft),
       );
 
       return;

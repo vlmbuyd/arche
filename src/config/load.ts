@@ -10,7 +10,12 @@ import {
 } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { ArcheConfig, ReviewConfig } from "./index.ts";
+import type {
+  ArcheConfig,
+  QaConfig,
+  ReviewConfig,
+  TestsConfig,
+} from "./index.ts";
 
 const CONFIG_FILES = ["arche.config.ts", "arche.config.mjs", "arche.config.js"];
 const PREVIEW_FILES = [
@@ -40,7 +45,30 @@ export interface ResolvedConfig {
   /** 저장소 루트 기준 경로예요 */
   agentGuide: string | null;
   review: ResolvedReview;
+  tests: ResolvedTests;
+  qa: ResolvedQa;
 }
+
+export interface ResolvedTests {
+  dir: string;
+  e2eDir: string;
+  /** `arche check`가 살필 폴더예요. e2eDir이 맨 앞이에요 */
+  checkDirs: string[];
+  scenarioPattern: string;
+}
+
+export interface ResolvedQa {
+  dir: string;
+  threshold: number;
+  sheet: QaConfig["sheet"] | null;
+}
+
+export const DEFAULT_TESTS_DIR = "arche/tests";
+export const DEFAULT_E2E_DIR = "arche/e2e";
+export const DEFAULT_QA_DIR = "arche/qa";
+export const DEFAULT_QA_THRESHOLD = 0.001;
+/** protocol의 DEFAULT_SCENARIO_PATTERN과 같아요. 설정은 protocol을 가져오지 않아요 */
+export const DEFAULT_SCENARIO_PATTERN = "[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\\d+";
 
 export type ResolvedReview =
   | {
@@ -161,6 +189,8 @@ export const loadConfig = async (
     : null;
 
   const review = resolveReview(root, config.review ?? {});
+  const tests = resolveTests(root, config.tests ?? {});
+  const qa = resolveQa(root, config.qa ?? {});
 
   return {
     projectRoot: root,
@@ -179,6 +209,48 @@ export const loadConfig = async (
     agents: config.agents ?? [],
     agentGuide,
     review,
+    tests,
+    qa,
+  };
+};
+
+const resolveTests = (root: string, tests: TestsConfig): ResolvedTests => {
+  const e2eDir = inside(root, tests.e2eDir ?? DEFAULT_E2E_DIR, "tests.e2eDir");
+  const scenarioPattern = tests.scenarioPattern ?? DEFAULT_SCENARIO_PATTERN;
+  try {
+    new RegExp(scenarioPattern);
+  } catch {
+    throw new ConfigError(
+      `tests.scenarioPattern이 정규식이 아니에요: ${scenarioPattern}`,
+    );
+  }
+
+  return {
+    dir: inside(root, tests.dir ?? DEFAULT_TESTS_DIR, "tests.dir"),
+    e2eDir,
+    checkDirs: [
+      e2eDir,
+      ...(tests.checkDirs ?? []).map((dir) =>
+        inside(root, dir, "tests.checkDirs"),
+      ),
+    ],
+    scenarioPattern,
+  };
+};
+
+const resolveQa = (root: string, qa: QaConfig): ResolvedQa => {
+  const threshold = qa.threshold ?? DEFAULT_QA_THRESHOLD;
+  if (!(threshold >= 0 && threshold <= 1))
+    throw new ConfigError("qa.threshold는 0과 1 사이 값이에요");
+  if (qa.sheet && (qa.sheet.source !== "notion" || !qa.sheet.database))
+    throw new ConfigError(
+      "qa.sheet는 source가 notion이고 database가 있어야 해요",
+    );
+
+  return {
+    dir: inside(root, qa.dir ?? DEFAULT_QA_DIR, "qa.dir"),
+    threshold,
+    sheet: qa.sheet ?? null,
   };
 };
 
