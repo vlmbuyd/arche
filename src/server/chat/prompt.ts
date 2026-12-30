@@ -31,7 +31,7 @@ export const createPreamble = (project: ProjectInfo) => {
   return [
     "[arche] 이 대화는 arche 화면에서 왔습니다.",
     `사람은 ${project.name} 프로젝트(${projectPath})의 실제 컴포넌트로 그린 시안을 캔버스에서 보며 이야기합니다.`,
-    "화면 시안은 컴포넌트 옆의 *.draft.tsx 파일이고, arche/draft의 defineDraft로 씁니다. 상태(states)마다 응답(handlers)과 사람이 하는 동작(act)을 둡니다.",
+    "화면 시안은 컴포넌트 옆의 *.draft.tsx 파일이고, @vlmbuyd/arche/draft의 defineDraft로 씁니다. 상태(states)마다 응답(handlers)과 사람이 하는 동작(act)을 둡니다.",
     "시안 파일을 저장하면 arche 캔버스가 바로 다시 그려집니다.",
     ...(project.proposalsDir
       ? [

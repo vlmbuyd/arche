@@ -50,7 +50,9 @@ describe("테스트 초안 글", () => {
       previewImport: "../../arche.preview",
     });
 
-    expect(source).toContain('import { prepareState } from "arche/testing";');
+    expect(source).toContain(
+      'import { prepareState } from "@vlmbuyd/arche/testing";',
+    );
     expect(source).toContain('import draft from "../../src/SignIn.draft";');
     expect(source).toContain('import * as preview from "../../arche.preview";');
     expect(source).toContain('describe("로그인 [EX-2, EX-3]", () => {');

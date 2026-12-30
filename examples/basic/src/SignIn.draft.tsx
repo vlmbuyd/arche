@@ -1,4 +1,4 @@
-import { clickButton, defineDraft, fillField } from "arche/draft";
+import { clickButton, defineDraft, fillField } from "@vlmbuyd/arche/draft";
 
 import SignIn from "./SignIn";
 

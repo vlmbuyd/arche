@@ -1,4 +1,4 @@
-import { clickButton, defineDraft } from "arche/draft";
+import { clickButton, defineDraft } from "@vlmbuyd/arche/draft";
 
 import Greeting from "./Greeting";
 import LegacyGreeting from "./LegacyGreeting";
