@@ -98,17 +98,10 @@ pnpm example        # http://localhost:3600
 ## 설치
 
 ```bash
-pnpm add -D github:vlmbuyd/arche#<커밋>
+pnpm add -D @vlmbuyd/arche
 ```
 
-`#` 뒤에는 쓸 커밋을 적어 버전을 고정해요. `#main`은 늘 최신을 받아요.
-
-git으로 설치하면 설치하는 동안 배포본을 빌드해요. pnpm 11은 git 의존성의 빌드를 막으니 프로젝트 `pnpm-workspace.yaml`의 `allowBuilds`에 arche를 넣어요. 키는 패키지 이름과 git 주소(커밋 해시 없이)예요. 처음 설치가 막히면 pnpm이 넣을 키를 알려 줘요.
-
-```yaml
-allowBuilds:
-  "arche@<pnpm이 알려 준 git 주소>": true
-```
+패키지 이름은 `@vlmbuyd/arche`이고 명령은 `arche`예요. npm의 `arche`는 다른 패키지예요.
 
 프로젝트에는 `react`, `react-dom`(18 이상)이 있어야 해요. 상태마다 API 응답을 바꾸려면 `msw` 2도 둬요. Node는 22.18 이상이 필요해요.
 
@@ -127,7 +120,7 @@ pnpm arche          # http://localhost:3600
 프로젝트 루트에 `arche.config.ts`(또는 `.mjs`, `.js`)를 둬요. 비워 두어도 돌아가요.
 
 ```ts
-import { defineConfig } from "arche";
+import { defineConfig } from "@vlmbuyd/arche";
 
 export default defineConfig({
   name: "my-app", // 화면에 보일 이름. 비우면 package.json의 name
@@ -174,7 +167,7 @@ export default defineConfig({
 `arche.preview.tsx`는 모든 시안을 감쌀 것과 기본값을 내보내요. 모두 비워도 돼요.
 
 ```tsx
-import type { ArchePreview } from "arche";
+import type { ArchePreview } from "@vlmbuyd/arche";
 
 // 테마, 라우터, 쿼리 Provider처럼 컴포넌트가 기대는 것을 둬요
 export const Wrapper: ArchePreview["Wrapper"] = ({ children }) => (
@@ -196,7 +189,7 @@ export const tokens = {
 시안은 컴포넌트 옆에 `*.draft.tsx`로 둬요. 등록하는 목록은 따로 없고, 파일을 만들면 바로 캔버스에 나타나요.
 
 ```tsx
-import { clickButton, defineDraft } from "arche/draft";
+import { clickButton, defineDraft } from "@vlmbuyd/arche/draft";
 import { http, HttpResponse } from "msw";
 
 import ProfileMenu from ".";
@@ -360,7 +353,7 @@ export default defineConfig({
 | `arche/tests/<시안 ID>.test.tsx`  | vitest와 Testing Library로 상태마다 실제 컴포넌트를 그리고 동작까지 마친 뒤 확인해요. 묶음 이름에 요구사항 ID가 붙어요.            |
 | `arche/e2e/<시나리오 ID>.spec.ts` | Playwright로 여정의 단계를 `test.step`으로 옮겨요. 테스트 이름이 `[시나리오 ID] 여정 이름`이에요. 여정이 있는 시안에서만 만들어요. |
 
-초안은 그대로 돌아가는 뼈대예요. TODO 자리에 요구사항을 확인하는 단언을 채워요. 통합 테스트는 `arche/testing`의 `prepareState(draft, stateId)`로 캔버스와 같은 화면을 그려요. msw를 쓰는 프로젝트면 `state.handlers`를 테스트의 msw 서버에 더해요.
+초안은 그대로 돌아가는 뼈대예요. TODO 자리에 요구사항을 확인하는 단언을 채워요. 통합 테스트는 `@vlmbuyd/arche/testing`의 `prepareState(draft, stateId)`로 캔버스와 같은 화면을 그려요. msw를 쓰는 프로젝트면 `state.handlers`를 테스트의 msw 서버에 더해요.
 
 E2E 테스트마다 시나리오 ID가 있는지는 `arche check`로 살펴요. ID가 없는 테스트가 있으면 실패하므로 CI에 넣어 둘 수 있어요.
 
@@ -503,3 +496,19 @@ pnpm example        # examples/basic을 http://localhost:3600 에 띄워요
 ```
 
 경계 규칙(어느 폴더가 무엇을 가져와도 되는지, 소스에 특정 프로젝트 이름이 없는지)은 `test/boundary.test.ts`가 지켜요.
+
+## 배포
+
+1. `package.json`의 `version`을 올리고 `CHANGELOG.md`에 바뀐 것을 적어 main에 병합해요.
+2. 그 커밋에 버전과 같은 태그를 달아 올려요. `git tag v0.8.1 && git push origin v0.8.1`
+3. `Publish` 워크플로가 검사와 테스트를 마친 뒤 npm에 배포해요. 태그와 버전이 다르면 배포하지 않아요.
+
+워크플로는 토큰 없이 npm의 trusted publishing으로 배포해요. npm에 패키지가 있어야 연결할 수 있어서 첫 배포는 직접 해요.
+
+```bash
+npm login
+pnpm install
+pnpm publish
+```
+
+첫 배포 뒤 npmjs.com의 패키지 설정에서 Trusted Publisher로 GitHub Actions를 고르고, 저장소 `vlmbuyd/arche`와 워크플로 파일 `publish.yml`을 등록해요.

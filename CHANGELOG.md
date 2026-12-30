@@ -1,6 +1,12 @@
 # 바뀐 것
 
-버전마다 무엇이 더해졌는지 적어요. 설치는 커밋으로 고정해요(`github:vlmbuyd/arche#<커밋>`).
+버전마다 무엇이 더해졌는지 적어요. 0.8.0부터 npm의 `@vlmbuyd/arche`로 설치해요.
+
+## 0.8.0 npm 배포
+
+- 패키지 이름이 `@vlmbuyd/arche`가 되었어요. `arche`, `arche/draft`, `arche/testing`에서 가져오던 것은 `@vlmbuyd/arche`, `@vlmbuyd/arche/draft`, `@vlmbuyd/arche/testing`으로 바꿔요. `arche` 명령은 그대로예요.
+- MIT 라이선스로 공개해요.
+- 버전 태그를 올리면 npm에 배포하는 워크플로를 더했어요.
 
 ## 0.7.0 QA 하네스
 

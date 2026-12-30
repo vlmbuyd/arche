@@ -97,7 +97,7 @@ importers:
       '@types/react':
         specifier: ^19.2.18
         version: 19.3.4
-      arche:
+      '@vlmbuyd/arche':
         specifier: workspace:*
         version: link:../..
 

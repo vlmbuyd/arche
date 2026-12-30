@@ -1,6 +1,6 @@
 {
-  "name": "arche",
-  "version": "0.7.0",
+  "name": "@vlmbuyd/arche",
+  "version": "0.8.0",
   "keywords": [
     "design",
     "design-tool",
@@ -12,8 +12,15 @@
     "ai-agent"
   ],
   "description": "코드로 그리는 시안 캔버스. 실제 React 컴포넌트를 상태별로 펼쳐 보고, 제안서로 검토하고 결정하고, 확정한 시안을 테스트와 시각 QA까지 이어요.",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/vlmbuyd/arche#readme",
+  "bugs": {
+    "url": "https://github.com/vlmbuyd/arche/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vlmbuyd/arche.git"
+  },
   "type": "module",
   "bin": {
     "arche": "./bin/arche.js"
@@ -38,6 +45,9 @@
     "dist",
     "README.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22.18"
   },
